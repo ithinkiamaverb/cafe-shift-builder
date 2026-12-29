@@ -1,0 +1,1 @@
+ALTER TABLE "work_areas" ADD COLUMN "min_coverage" integer;

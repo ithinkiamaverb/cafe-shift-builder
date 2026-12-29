@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "shifts_square_shift_unique" ON "shifts" USING btree ("square_shift_id") WHERE square_shift_id is not null;

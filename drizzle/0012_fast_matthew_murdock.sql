@@ -1,0 +1,1 @@
+ALTER TABLE "slots" ADD COLUMN "days_of_week" jsonb;

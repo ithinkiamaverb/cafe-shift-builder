@@ -1,0 +1,1 @@
+ALTER TABLE "work_areas" ADD COLUMN "square_job_ids" jsonb;

@@ -1,0 +1,496 @@
+{
+  "days": {
+    "0": {
+      "zone": "Patio",
+      "notes": [
+        "Morning notes",
+        "Afternoon notes"
+      ],
+      "orders": {
+        "delivered": [
+          "Produce"
+        ],
+        "placed": []
+      },
+      "stations": [
+        {
+          "name": "Register",
+          "opening": [
+            "Count the drawer",
+            "Fill the pastry case"
+          ],
+          "dayOpener": [
+            "Wipe tables",
+            "Restock cups and lids"
+          ],
+          "dayCloser": [
+            "Restock retail shelf",
+            "Clean the front door"
+          ],
+          "closing": [
+            "Count the drawer",
+            "Sweep and mop the floor"
+          ]
+        },
+        {
+          "name": "Bar",
+          "opening": [
+            "Dial in espresso",
+            "Log fridge temperatures"
+          ],
+          "dayOpener": [
+            "Restock milk",
+            "Rinse pitchers"
+          ],
+          "dayCloser": [
+            "Fill the hoppers",
+            "Change sanitizer"
+          ],
+          "closing": [
+            "Backflush the machine",
+            "Wipe down the bar"
+          ]
+        },
+        {
+          "name": "Float",
+          "opening": [
+            "Set out chairs"
+          ],
+          "dayOpener": [
+            "Take out recycling"
+          ],
+          "dayCloser": [
+            "Check restrooms"
+          ],
+          "closing": [
+            "Lock the side door"
+          ]
+        }
+      ]
+    },
+    "1": {
+      "zone": "Shelves",
+      "notes": [
+        "Morning notes",
+        "Afternoon notes"
+      ],
+      "orders": {
+        "delivered": [
+          "Milk",
+          "Pastry"
+        ],
+        "placed": []
+      },
+      "stations": [
+        {
+          "name": "Register",
+          "opening": [
+            "Count the drawer",
+            "Fill the pastry case"
+          ],
+          "dayOpener": [
+            "Wipe tables",
+            "Restock cups and lids"
+          ],
+          "dayCloser": [
+            "Restock retail shelf",
+            "Clean the front door"
+          ],
+          "closing": [
+            "Count the drawer",
+            "Sweep and mop the floor"
+          ]
+        },
+        {
+          "name": "Bar",
+          "opening": [
+            "Dial in espresso",
+            "Log fridge temperatures"
+          ],
+          "dayOpener": [
+            "Restock milk",
+            "Rinse pitchers"
+          ],
+          "dayCloser": [
+            "Fill the hoppers",
+            "Change sanitizer"
+          ],
+          "closing": [
+            "Backflush the machine",
+            "Wipe down the bar"
+          ]
+        },
+        {
+          "name": "Float",
+          "opening": [
+            "Set out chairs"
+          ],
+          "dayOpener": [
+            "Take out recycling"
+          ],
+          "dayCloser": [
+            "Check restrooms"
+          ],
+          "closing": [
+            "Lock the side door"
+          ]
+        }
+      ]
+    },
+    "2": {
+      "zone": "Walk-in",
+      "notes": [
+        "Morning notes",
+        "Afternoon notes"
+      ],
+      "orders": {
+        "delivered": [
+          "Produce"
+        ],
+        "placed": [
+          "Paper goods"
+        ]
+      },
+      "stations": [
+        {
+          "name": "Register",
+          "opening": [
+            "Count the drawer",
+            "Fill the pastry case"
+          ],
+          "dayOpener": [
+            "Wipe tables",
+            "Restock cups and lids"
+          ],
+          "dayCloser": [
+            "Restock retail shelf",
+            "Clean the front door"
+          ],
+          "closing": [
+            "Count the drawer",
+            "Sweep and mop the floor"
+          ]
+        },
+        {
+          "name": "Bar",
+          "opening": [
+            "Dial in espresso",
+            "Log fridge temperatures"
+          ],
+          "dayOpener": [
+            "Restock milk",
+            "Rinse pitchers"
+          ],
+          "dayCloser": [
+            "Fill the hoppers",
+            "Change sanitizer"
+          ],
+          "closing": [
+            "Backflush the machine",
+            "Wipe down the bar"
+          ]
+        },
+        {
+          "name": "Float",
+          "opening": [
+            "Set out chairs"
+          ],
+          "dayOpener": [
+            "Take out recycling"
+          ],
+          "dayCloser": [
+            "Check restrooms"
+          ],
+          "closing": [
+            "Lock the side door"
+          ]
+        }
+      ]
+    },
+    "3": {
+      "zone": "Windows",
+      "notes": [
+        "Morning notes",
+        "Afternoon notes"
+      ],
+      "orders": {
+        "delivered": [
+          "Produce"
+        ],
+        "placed": []
+      },
+      "stations": [
+        {
+          "name": "Register",
+          "opening": [
+            "Count the drawer",
+            "Fill the pastry case"
+          ],
+          "dayOpener": [
+            "Wipe tables",
+            "Restock cups and lids"
+          ],
+          "dayCloser": [
+            "Restock retail shelf",
+            "Clean the front door"
+          ],
+          "closing": [
+            "Count the drawer",
+            "Sweep and mop the floor"
+          ]
+        },
+        {
+          "name": "Bar",
+          "opening": [
+            "Dial in espresso",
+            "Log fridge temperatures"
+          ],
+          "dayOpener": [
+            "Restock milk",
+            "Rinse pitchers"
+          ],
+          "dayCloser": [
+            "Fill the hoppers",
+            "Change sanitizer"
+          ],
+          "closing": [
+            "Backflush the machine",
+            "Wipe down the bar"
+          ]
+        },
+        {
+          "name": "Float",
+          "opening": [
+            "Set out chairs"
+          ],
+          "dayOpener": [
+            "Take out recycling"
+          ],
+          "dayCloser": [
+            "Check restrooms"
+          ],
+          "closing": [
+            "Lock the side door"
+          ]
+        }
+      ]
+    },
+    "4": {
+      "zone": "Bar drains",
+      "notes": [
+        "Morning notes",
+        "Afternoon notes"
+      ],
+      "orders": {
+        "delivered": [
+          "Milk",
+          "Pastry"
+        ],
+        "placed": []
+      },
+      "stations": [
+        {
+          "name": "Register",
+          "opening": [
+            "Count the drawer",
+            "Fill the pastry case"
+          ],
+          "dayOpener": [
+            "Wipe tables",
+            "Restock cups and lids"
+          ],
+          "dayCloser": [
+            "Restock retail shelf",
+            "Clean the front door"
+          ],
+          "closing": [
+            "Count the drawer",
+            "Sweep and mop the floor"
+          ]
+        },
+        {
+          "name": "Bar",
+          "opening": [
+            "Dial in espresso",
+            "Log fridge temperatures"
+          ],
+          "dayOpener": [
+            "Restock milk",
+            "Rinse pitchers"
+          ],
+          "dayCloser": [
+            "Fill the hoppers",
+            "Change sanitizer"
+          ],
+          "closing": [
+            "Backflush the machine",
+            "Wipe down the bar"
+          ]
+        },
+        {
+          "name": "Float",
+          "opening": [
+            "Set out chairs"
+          ],
+          "dayOpener": [
+            "Take out recycling"
+          ],
+          "dayCloser": [
+            "Check restrooms"
+          ],
+          "closing": [
+            "Lock the side door"
+          ]
+        }
+      ]
+    },
+    "5": {
+      "zone": "Storage room",
+      "notes": [
+        "Morning notes",
+        "Afternoon notes"
+      ],
+      "orders": {
+        "delivered": [
+          "Produce"
+        ],
+        "placed": []
+      },
+      "stations": [
+        {
+          "name": "Register",
+          "opening": [
+            "Count the drawer",
+            "Fill the pastry case"
+          ],
+          "dayOpener": [
+            "Wipe tables",
+            "Restock cups and lids"
+          ],
+          "dayCloser": [
+            "Restock retail shelf",
+            "Clean the front door"
+          ],
+          "closing": [
+            "Count the drawer",
+            "Sweep and mop the floor"
+          ]
+        },
+        {
+          "name": "Bar",
+          "opening": [
+            "Dial in espresso",
+            "Log fridge temperatures"
+          ],
+          "dayOpener": [
+            "Restock milk",
+            "Rinse pitchers"
+          ],
+          "dayCloser": [
+            "Fill the hoppers",
+            "Change sanitizer"
+          ],
+          "closing": [
+            "Backflush the machine",
+            "Wipe down the bar"
+          ]
+        },
+        {
+          "name": "Float",
+          "opening": [
+            "Set out chairs"
+          ],
+          "dayOpener": [
+            "Take out recycling"
+          ],
+          "dayCloser": [
+            "Check restrooms"
+          ],
+          "closing": [
+            "Lock the side door"
+          ]
+        }
+      ]
+    },
+    "6": {
+      "zone": "Restrooms",
+      "notes": [
+        "Morning notes",
+        "Afternoon notes"
+      ],
+      "orders": {
+        "delivered": [
+          "Produce"
+        ],
+        "placed": []
+      },
+      "stations": [
+        {
+          "name": "Register",
+          "opening": [
+            "Count the drawer",
+            "Fill the pastry case"
+          ],
+          "dayOpener": [
+            "Wipe tables",
+            "Restock cups and lids"
+          ],
+          "dayCloser": [
+            "Restock retail shelf",
+            "Clean the front door"
+          ],
+          "closing": [
+            "Count the drawer",
+            "Sweep and mop the floor"
+          ]
+        },
+        {
+          "name": "Bar",
+          "opening": [
+            "Dial in espresso",
+            "Log fridge temperatures"
+          ],
+          "dayOpener": [
+            "Restock milk",
+            "Rinse pitchers"
+          ],
+          "dayCloser": [
+            "Fill the hoppers",
+            "Change sanitizer"
+          ],
+          "closing": [
+            "Backflush the machine",
+            "Wipe down the bar"
+          ]
+        },
+        {
+          "name": "Float",
+          "opening": [
+            "Set out chairs"
+          ],
+          "dayOpener": [
+            "Take out recycling"
+          ],
+          "dayCloser": [
+            "Check restrooms"
+          ],
+          "closing": [
+            "Lock the side door"
+          ]
+        }
+      ]
+    }
+  },
+  "back": {
+    "fridges": [
+      "Milk fridge",
+      "Pastry case",
+      "Walk-in"
+    ],
+    "depositSteps": [
+      "Count the drawer twice",
+      "Fill in the deposit slip",
+      "Put the bag in the safe"
+    ]
+  }
+}
