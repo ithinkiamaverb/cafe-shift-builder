@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useDroppable } from "@dnd-kit/core";
 import ShiftChip from "./ShiftChip";
+import { fmtDate } from "../ui/dates";
 import { staffView } from "@/lib/staff-view";
 import { dollars, locationDay } from "@/lib/labor-view";
 import {
@@ -27,6 +28,17 @@ export function parseCellId(id: string): { employeeId: string | null; date: stri
 }
 
 const DAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+/**
+ * Week-grid frame, shared with the Roles view. All seven days fit from 1024px up, so there the
+ * page scrolls and the day headers stick under the top bar; below that the card scrolls
+ * sideways and the names stick to its left edge.
+ */
+export const GRID_CARD = "card overflow-x-auto lg:overflow-visible";
+export const GRID_COLS =
+  "grid min-w-[893px] grid-cols-[7.5rem_repeat(7,minmax(6.9rem,1fr))] sm:min-w-[944px] sm:grid-cols-[10rem_repeat(7,minmax(7rem,1fr))]";
+export const STICKY_HEAD = "bg-white lg:sticky lg:top-[49px] lg:z-20";
+export const STICKY_NAME = "sticky left-0 z-10 lg:static";
 
 export default function WeekGrid({
   bundle,
@@ -86,13 +98,10 @@ export default function WeekGrid({
   };
 
   return (
-    <div className="card overflow-x-auto">
-      <div
-        className="grid min-w-[980px]"
-        style={{ gridTemplateColumns: "11rem repeat(7, minmax(7.5rem, 1fr))" }}
-      >
+    <div className={GRID_CARD}>
+      <div className={GRID_COLS}>
         {/* header */}
-        <div className="border-b border-zinc-200 px-3 py-2 text-xs font-semibold text-zinc-500">
+        <div className={`${STICKY_HEAD} sticky left-0 z-10 rounded-tl-lg border-b border-zinc-200 px-3 py-2 text-xs font-semibold text-zinc-500`}>
           {bundle.area.name}
         </div>
         {bundle.dates.map((d, i) => {
@@ -106,8 +115,8 @@ export default function WeekGrid({
           const toneClass = {
             none: "text-zinc-700",
             under: "text-emerald-700",
-            near: "text-amber-600",
-            over: "text-red-600",
+            near: "text-amber-700",
+            over: "text-red-700",
           }[loc.tone];
           const locTitle =
             `Whole location, scheduled: ${dollars(loc.costCents)} (${bundle.area.name} ${dollars(t.cost)}` +
@@ -117,40 +126,43 @@ export default function WeekGrid({
             (target != null ? ` · target ${target}%` : " · no target set (Areas page)") +
             ` · hourly wages only`;
           return (
-            <div key={d} className="group/header border-b border-l border-zinc-200">
+            <div key={d} className={`group/header relative border-b border-l border-zinc-200 last:rounded-tr-lg ${STICKY_HEAD}`}>
               <button
                 onClick={() => onDayClick(d)}
                 className="w-full px-2 pt-2 text-left hover:bg-zinc-50 cursor-pointer"
                 title="Open day view"
+                aria-label={`Open day view for ${fmtDate(d, { weekday: true })}`}
               >
                 <div className="flex items-baseline gap-1 text-xs font-semibold">
-                  {DAY_LABELS[i]} <span className="text-zinc-400">{d.slice(5).replace("-", "/")}</span>
+                  <span className="group-hover/header:underline">{DAY_LABELS[i]}</span>
+                  <span className="font-normal text-zinc-500">{fmtDate(d)}</span>
                   {wx && (
-                    <span className="ml-auto text-[10px] font-normal text-zinc-400" title={`${wx.hi}°/${wx.lo}°`}>
+                    <span className="ml-auto text-[11px] font-normal text-zinc-500" title={`${wx.hi}°/${wx.lo}°`}>
                       {wx.emoji} {wx.hi}°
                     </span>
                   )}
                 </div>
-                <div className="text-[10px] text-zinc-500" title={`${bundle.area.name} only, scheduled`}>
+                <div className="text-[11px] text-zinc-500" title={`${bundle.area.name} only, scheduled`}>
                   {dollars(t.cost)} · {t.hours.toFixed(1)}h
                 </div>
                 <div className={`flex flex-wrap items-baseline gap-x-1 ${toneClass}`} title={locTitle}>
                   <span className="whitespace-nowrap text-xs font-semibold">
                     Location{loc.pct != null && ` ${loc.pct}%`}
                   </span>
-                  <span className="whitespace-nowrap text-[10px]">{dollars(loc.costCents)}</span>
+                  <span className="whitespace-nowrap text-[11px]">{dollars(loc.costCents)}</span>
                 </div>
               </button>
               <div className="px-2 pb-1">
                 {notes.map((n) => (
                   <div
                     key={n.id}
-                    className="group/note flex items-center gap-1 truncate text-[10px] text-sky-700"
+                    className="group/note flex items-center gap-1 truncate text-[11px] text-sky-700"
                     title={n.note}
                   >
-                    <span className="truncate">📌 {n.note}</span>
+                    <span className="truncate">{n.note}</span>
                     <button
-                      className="hidden cursor-pointer text-zinc-400 hover:text-red-500 group-hover/note:inline no-print"
+                      className="reveal no-print -my-1 min-h-6 min-w-6 shrink-0 cursor-pointer text-zinc-500 hover:text-red-700 group-hover/note:opacity-100"
+                      aria-label={`Remove note: ${n.note}`}
                       onClick={() => onDeleteNote(n.id)}
                       title="Remove note"
                     >
@@ -159,7 +171,8 @@ export default function WeekGrid({
                   </div>
                 ))}
                 <button
-                  className="hidden cursor-pointer text-[10px] text-zinc-300 hover:text-zinc-500 group-hover/header:inline no-print"
+                  className="reveal no-print absolute right-1 top-5 min-h-6 cursor-pointer rounded bg-white px-1 text-[11px] text-zinc-500 hover:text-zinc-900 group-hover/header:opacity-100"
+                  aria-label={`Add a note to ${fmtDate(d, { weekday: true })}`}
                   onClick={() => onAddNote(d)}
                 >
                   + note
@@ -172,13 +185,13 @@ export default function WeekGrid({
         {/* rolling 5-week actuals row: avg hours worked (Square timecards) by
             this area's tagged employees on the same weekday + avg labor %.
             Falls back to averaged scheduled numbers (marked ~). */}
-        <div className="border-b border-zinc-200 bg-zinc-50 px-3 py-1 text-[10px] font-medium text-zinc-400">
-          5-wk avg actuals
+        <div className={`${STICKY_NAME} border-b border-zinc-200 bg-zinc-50 px-3 py-1 text-[11px] font-medium text-zinc-600`}>
+          5-week average
         </div>
         {bundle.lastWeek.map((lw) => (
           <div
             key={lw.date}
-            className="border-b border-l border-zinc-200 bg-zinc-50 px-2 py-1 text-[10px] text-zinc-400"
+            className="border-b border-l border-zinc-200 bg-zinc-50 px-2 py-1 text-[11px] text-zinc-600"
             title={
               `Avg of ${lw.sampleCount} same-weekday${lw.sampleCount === 1 ? "" : "s"}: ${lw.hours.toFixed(1)}h ${
                 lw.source === "actual"
@@ -192,7 +205,9 @@ export default function WeekGrid({
           >
             {lw.source === "scheduled" && "~"}
             {lw.hours.toFixed(1)}h
-            {lw.laborPct != null ? ` · location ${lw.laborPct}%` : " · location –%"}
+            {" · "}
+            <span className="hidden xl:inline">location </span>
+            {lw.laborPct ?? "–"}%
           </div>
         ))}
 
@@ -211,6 +226,7 @@ export default function WeekGrid({
             onHover={() => onHoverCell(null, d)}
             shading={null}
             externals={[]}
+            addLabel={`Add an open shift on ${fmtDate(d, { weekday: true })}`}
           />
         ))}
 
@@ -257,14 +273,15 @@ export default function WeekGrid({
                     onCreate={() => onCreateAt(emp.id, d)}
                     onHover={() => onHoverCell(emp.id, d)}
                     externals={externals}
+                    addLabel={`Add a shift for ${emp.displayName} on ${fmtDate(d, { weekday: true })}`}
                     shading={
                       off
-                        ? { kind: "timeoff", label: off.startTime ? `off ${off.startTime}–${off.endTime}` : "time off" }
+                        ? { kind: "timeoff", label: off.startTime ? `off ${fmtTime(off.startTime)}–${off.endTime ? fmtTime(off.endTime) : ""}` : "time off" }
                         : unavail
                           ? {
                               kind: "unavailable",
                               label: unavail.startTime
-                                ? `unavail ${unavail.startTime}–${unavail.endTime}`
+                                ? `unavailable ${fmtTime(unavail.startTime)}–${unavail.endTime ? fmtTime(unavail.endTime) : ""}`
                                 : "unavailable",
                             }
                           : null
@@ -316,7 +333,7 @@ function RowLabel({
 }) {
   return (
     <div
-      className={`border-b border-zinc-100 px-3 py-2 ${pinned ? "bg-zinc-50" : ""} ${dim ? "opacity-60" : ""}`}
+      className={`${STICKY_NAME} border-b border-zinc-100 px-3 py-2 ${pinned ? "bg-zinc-50" : "bg-white"} ${dim ? "text-zinc-500" : ""}`}
     >
       <div className="text-sm font-medium">
         {employeeId ? (
@@ -331,7 +348,7 @@ function RowLabel({
           name
         )}
       </div>
-      {sub && <div className="text-[10px] text-zinc-400">{sub}</div>}
+      {sub && <div className="text-[11px] text-zinc-500">{sub}</div>}
     </div>
   );
 }
@@ -348,6 +365,7 @@ function Cell({
   onHover,
   shading,
   externals,
+  addLabel,
 }: {
   id: string;
   shifts: Shift[];
@@ -360,6 +378,7 @@ function Cell({
   onHover: () => void;
   shading: { kind: "timeoff" | "unavailable"; label: string } | null;
   externals: ExternalShift[];
+  addLabel: string;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id });
   return (
@@ -367,14 +386,14 @@ function Cell({
       ref={setNodeRef}
       onMouseEnter={onHover}
       onClick={onCreate}
-      className={`group/cell relative min-h-[64px] cursor-cell space-y-1 border-b border-l border-zinc-100 p-1 ${
+      className={`group/cell relative min-h-[64px] cursor-cell space-y-1 border-b border-l border-zinc-100 p-1 pb-4 ${
         isOver ? "bg-sky-50" : shading?.kind === "timeoff" ? "bg-red-50" : shading?.kind === "unavailable" ? "bg-zinc-100" : ""
       }`}
     >
       {shading && (
         <div
-          className={`pointer-events-none absolute right-1 top-0.5 text-[9px] ${
-            shading.kind === "timeoff" ? "text-red-400" : "text-zinc-400"
+          className={`pointer-events-none text-right text-[11px] leading-4 ${
+            shading.kind === "timeoff" ? "text-red-700" : "text-zinc-600"
           }`}
         >
           {shading.label}
@@ -384,10 +403,10 @@ function Cell({
       {externals.map((x, i) => (
         <div
           key={`ext-${i}`}
-          className="pointer-events-none rounded border border-zinc-300 bg-zinc-100 px-1.5 py-1 text-[10px] text-zinc-500"
+          className="pointer-events-none rounded border border-zinc-300 bg-zinc-100 px-1.5 py-1 text-[11px] text-zinc-600"
           style={{
             backgroundImage:
-              "repeating-linear-gradient(45deg, transparent, transparent 4px, rgba(0,0,0,0.04) 4px, rgba(0,0,0,0.04) 8px)",
+              "repeating-linear-gradient(45deg, transparent, transparent 4px, rgba(128,128,128,0.12) 4px, rgba(128,128,128,0.12) 8px)",
           }}
           title={`Already scheduled ${x.startTime}–${x.endTime} at ${x.label}${x.sameLocation ? " (this location)" : ""}`}
         >
@@ -407,9 +426,17 @@ function Cell({
           }}
         />
       ))}
-      <div className="pointer-events-none px-1 pt-0.5 text-center text-xs text-zinc-300 opacity-0 group-hover/cell:opacity-100">
+      <button
+        type="button"
+        className="reveal no-print absolute inset-x-0 bottom-0 h-4 cursor-pointer text-center text-xs leading-4 text-zinc-500 group-hover/cell:opacity-100"
+        aria-label={addLabel}
+        onClick={(e) => {
+          e.stopPropagation();
+          onCreate();
+        }}
+      >
         +
-      </div>
+      </button>
     </div>
   );
 }

@@ -176,7 +176,7 @@ export default function RosterPage() {
   return (
     <>
       <Nav squareEnv={squareEnv} />
-      <main className="mx-auto max-w-screen-2xl space-y-4 p-4">
+      <main id="main" className="mx-auto max-w-screen-2xl space-y-4 p-4">
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-xl font-bold">Roster</h1>
           <span className="text-sm text-zinc-500">
@@ -184,11 +184,12 @@ export default function RosterPage() {
               <span className="ml-2 badge bg-amber-100 text-amber-800">{needTagging} need area tags</span>
             )}
           </span>
-          <div className="ml-auto flex items-center gap-3">
+          <div className="ml-auto flex flex-wrap items-center gap-3">
             <select
               className="input"
               value={fLocation}
               onChange={(e) => setFLocation(e.target.value)}
+              aria-label="Location"
               title="Where people work, by their area tags"
             >
               <option value="all">All locations</option>
@@ -277,7 +278,7 @@ export default function RosterPage() {
             </tbody>
           </table>
         </div>
-        <p className="text-xs text-zinc-400">
+        <p className="text-xs text-zinc-500">
           Names, jobs, and wages sync from Square (read-only here). Area tags, max hours, and free
           tags are app-native.
         </p>
@@ -366,12 +367,12 @@ function RosterRow({
       >
         <td className="px-3 py-2">
           <div className="font-medium">{employee.displayName}</div>
-          <div className="text-xs text-zinc-400">{employee.email}</div>
+          <div className="text-xs text-zinc-500">{employee.email}</div>
           <div className="mt-0.5 text-[11px] text-zinc-500">
             {employee.assignmentType === "ALL_CURRENT_AND_FUTURE_LOCATIONS" ||
             ((employee.assignedLocationIds ?? []).length === 0 && employee.assignmentType == null)
-              ? "📍 All locations"
-              : `📍 ${(employee.assignedLocationIds ?? [])
+              ? "All locations"
+              : `${(employee.assignedLocationIds ?? [])
                   .map((id) => locations.find((l) => l.id === id)?.name ?? "other")
                   .join(", ")}`}
           </div>
@@ -474,8 +475,8 @@ function RosterRow({
                   </div>
                 </div>
               )}
-              <div>
-                <label className="label">Min hours/week</label>
+              <label className="block">
+                <span className="label">Min hours/week</span>
                 <input
                   className="input w-24"
                   type="number"
@@ -485,9 +486,9 @@ function RosterRow({
                   onChange={(e) => setMinHours(e.target.value)}
                   placeholder="none"
                 />
-              </div>
-              <div>
-                <label className="label">Preferred hours/week</label>
+              </label>
+              <label className="block">
+                <span className="label">Preferred hours/week</span>
                 <input
                   className="input w-24"
                   type="number"
@@ -497,9 +498,9 @@ function RosterRow({
                   onChange={(e) => setPrefHours(e.target.value)}
                   placeholder="none"
                 />
-              </div>
-              <div>
-                <label className="label">Max hours/week</label>
+              </label>
+              <label className="block">
+                <span className="label">Max hours/week</span>
                 <input
                   className="input w-24"
                   type="number"
@@ -509,16 +510,16 @@ function RosterRow({
                   onChange={(e) => setMaxHours(e.target.value)}
                   placeholder="none"
                 />
-              </div>
-              <div>
-                <label className="label">Free tags (comma-separated)</label>
+              </label>
+              <label className="block">
+                <span className="label">Free tags (comma-separated)</span>
                 <input
                   className="input w-64"
                   value={freeTags}
                   onChange={(e) => setFreeTags(e.target.value)}
                   placeholder="opener, keyholder"
                 />
-              </div>
+              </label>
               <button className="btn-primary mt-5" onClick={save} disabled={busy}>
                 {busy ? "Saving…" : "Save"}
               </button>
@@ -576,11 +577,11 @@ function AddEmployeePanel({
     <div className="card space-y-3 p-4">
       <div className="flex items-center justify-between">
         <h2 className="font-semibold">Add employee to a roster</h2>
-        <span className="text-xs text-zinc-400">Pushes the location assignment to Square</span>
+        <span className="text-xs text-zinc-500">Pushes the location assignment to Square</span>
       </div>
       <div className="flex flex-wrap items-end gap-3">
-        <div>
-          <label className="label">Location</label>
+        <label className="block">
+          <span className="label">Location</span>
           <select className="input" value={locationId} onChange={(e) => setLocationId(e.target.value)}>
             {locations.map((l) => (
               <option key={l.id} value={l.id}>
@@ -588,9 +589,9 @@ function AddEmployeePanel({
               </option>
             ))}
           </select>
-        </div>
-        <div>
-          <label className="label">Employee (not on this roster)</label>
+        </label>
+        <label className="block">
+          <span className="label">Employee (not on this roster)</span>
           <select className="input min-w-64" value={employeeId} onChange={(e) => setEmployeeId(e.target.value)}>
             <option value="">select…</option>
             {candidates.map((c) => (
@@ -600,7 +601,7 @@ function AddEmployeePanel({
               </option>
             ))}
           </select>
-        </div>
+        </label>
         <button
           className="btn-primary"
           disabled={busy || !employeeId || !locationId}
@@ -627,9 +628,9 @@ function AddEmployeePanel({
         </button>
       </div>
       {candidates.length === 0 && !error && (
-        <p className="text-xs text-zinc-400">Every active employee is already on this roster.</p>
+        <p className="text-xs text-zinc-500">Every active employee is already on this roster.</p>
       )}
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p className="text-sm text-red-700">{error}</p>}
     </div>
   );
 }
@@ -690,7 +691,7 @@ function SquareLocationsEditor({
   return (
     <div className="mt-3 border-t border-zinc-200 pt-3">
       <span className="label">
-        Square locations <span className="font-normal text-zinc-400">— writes to Square&apos;s roster</span>
+        Square locations <span className="font-normal text-zinc-500">— writes to Square&apos;s roster</span>
       </span>
 
       {isAll && !isAdmin ? (
@@ -725,7 +726,7 @@ function SquareLocationsEditor({
                   </label>
                   {on && (employee.assignedLocationIds ?? []).includes(l.id) && (
                     <button
-                      className="cursor-pointer text-[11px] text-red-500 hover:underline disabled:opacity-50"
+                      className="cursor-pointer text-[11px] text-red-700 hover:underline disabled:opacity-50"
                       title={`Remove ${employee.displayName} from ${l.name} (pushes to Square)`}
                       disabled={busy}
                       onClick={() => push({ remove: l.id })}
@@ -751,13 +752,13 @@ function SquareLocationsEditor({
             )}
           </div>
           {hiddenCount > 0 && (
-            <p className="mt-1 text-xs text-zinc-400">
+            <p className="mt-1 text-xs text-zinc-500">
               + {hiddenCount} other location{hiddenCount === 1 ? "" : "s"} you don&apos;t manage (kept
               unchanged).
             </p>
           )}
           {msg && (
-            <p className={`mt-1 text-xs ${msg.kind === "ok" ? "text-emerald-600" : "text-red-600"}`}>
+            <p className={`mt-1 text-xs ${msg.kind === "ok" ? "text-emerald-700" : "text-red-700"}`}>
               {msg.text}
             </p>
           )}

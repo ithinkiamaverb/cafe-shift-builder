@@ -85,7 +85,7 @@ export default function PositionsPage() {
   return (
     <>
       <Nav squareEnv={meta?.squareEnv} />
-      <main className="mx-auto max-w-screen-lg space-y-6 p-4">
+      <main id="main" className="mx-auto max-w-screen-lg space-y-6 p-4">
         <div>
           <h1 className="text-xl font-bold">Positions &amp; Slots</h1>
           <p className="text-sm text-zinc-500">
@@ -105,11 +105,13 @@ export default function PositionsPage() {
                   className="h-4 w-4 cursor-pointer rounded border-0 bg-transparent p-0"
                   value={p.color}
                   onChange={(e) => void run(() => api(`/api/positions/${p.id}`, { method: "PATCH", json: { color: e.target.value } }))}
-                  title="Colour"
+                  title="Color"
+                  aria-label={`Color for ${p.name}`}
                 />
                 {p.name}
                 <button
-                  className="text-xs text-zinc-400 hover:text-red-600 cursor-pointer"
+                  className="min-h-6 min-w-6 text-xs text-zinc-500 hover:text-red-700 cursor-pointer"
+                  aria-label={`Archive ${p.name}`}
                   title="Archive (slots using it keep working)"
                   onClick={() => confirm(`Archive position "${p.name}"?`) && void run(() => api(`/api/positions/${p.id}`, { method: "PATCH", json: { archived: true } }))}
                 >
@@ -125,7 +127,7 @@ export default function PositionsPage() {
         <section className="card space-y-3 p-4">
           <div className="flex flex-wrap items-center gap-3">
             <h2 className="font-semibold">Slot pattern</h2>
-            <select className="input" value={areaId ?? ""} onChange={(e) => setAreaId(Number(e.target.value))}>
+            <select className="input" aria-label="Location and area" value={areaId ?? ""} onChange={(e) => setAreaId(Number(e.target.value))}>
               {meta?.locations.map((l) => (
                 <optgroup key={l.id} label={l.name}>
                   {meta.areas
@@ -142,6 +144,7 @@ export default function PositionsPage() {
               {(["weekday", "weekend"] as const).map((d) => (
                 <button
                   key={d}
+                  aria-pressed={dayType === d}
                   className={`px-3 py-1.5 text-sm cursor-pointer ${dayType === d ? "bg-zinc-900 text-white" : "hover:bg-zinc-100"}`}
                   onClick={() => setDayType(d)}
                 >
@@ -167,6 +170,7 @@ export default function PositionsPage() {
             )}
           </div>
 
+          <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-zinc-200 text-left text-xs text-zinc-500">
@@ -196,13 +200,14 @@ export default function PositionsPage() {
               ))}
               {shown.length === 0 && (
                 <tr>
-                  <td colSpan={8} className="py-4 text-center text-zinc-400">
+                  <td colSpan={8} className="py-4 text-center text-zinc-500">
                     No {dayType} slots yet.
                   </td>
                 </tr>
               )}
             </tbody>
           </table>
+          </div>
           {areaId && live.length > 0 && (
             <AddSlot
               key={dayType}
@@ -223,7 +228,7 @@ function AddPosition({ onAdd }: { onAdd: (name: string) => Promise<void> }) {
   const [name, setName] = useState("");
   return (
     <span className="inline-flex gap-1">
-      <input className="input w-36" placeholder="New position" value={name} onChange={(e) => setName(e.target.value)} />
+      <input className="input w-36" placeholder="New position" aria-label="New position" value={name} onChange={(e) => setName(e.target.value)} />
       <button className="btn-secondary" disabled={!name.trim()} onClick={() => onAdd(name.trim()).then(() => setName(""))}>
         Add
       </button>
@@ -232,6 +237,7 @@ function AddPosition({ onAdd }: { onAdd: (name: string) => Promise<void> }) {
 }
 
 type SlotFields = Pick<Slot, "label" | "positionId" | "startTime" | "endTime" | "breakMin" | "squareJobId" | "daysOfWeek">;
+const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const DAY_CHIPS: Record<"weekday" | "weekend", Array<[number, string]>> = {
   weekday: [[1, "M"], [2, "T"], [3, "W"], [4, "T"], [5, "F"]],
   weekend: [[6, "Sa"], [0, "Su"]],
@@ -253,9 +259,10 @@ function SlotRow({
   onDelete: () => Promise<void>;
 }) {
   const [f, setF] = useState<SlotFields>(slot);
-  const dirty =
-    JSON.stringify(f) !==
-    JSON.stringify({ label: slot.label, positionId: slot.positionId, startTime: slot.startTime, endTime: slot.endTime, breakMin: slot.breakMin, squareJobId: slot.squareJobId, daysOfWeek: slot.daysOfWeek });
+  // Compare only the fields this row edits; the slot also carries its id, area and order.
+  const dirty = (["label", "positionId", "startTime", "endTime", "breakMin", "squareJobId", "daysOfWeek"] as const).some(
+    (k) => JSON.stringify(f[k]) !== JSON.stringify(slot[k]),
+  );
   return (
     <tr className="border-b border-zinc-100">
       <SlotInputs f={f} setF={setF} positions={positions} jobs={jobs} dayType={dayType} />
@@ -265,7 +272,7 @@ function SlotRow({
             Save
           </button>
         )}
-        <button className="text-xs text-zinc-400 hover:text-red-600 cursor-pointer" onClick={() => confirm(`Remove "${slot.label}"?`) && void onDelete()}>
+        <button className="min-h-6 px-1 text-xs text-zinc-600 hover:text-red-700 cursor-pointer" onClick={() => confirm(`Remove "${slot.label}"?`) && void onDelete()}>
           remove
         </button>
       </td>
@@ -287,6 +294,7 @@ function AddSlot({
   const blank: SlotFields = { label: "", positionId: positions[0].id, startTime: "06:30", endTime: "13:00", breakMin: 0, squareJobId: jobs[0]?.id ?? null, daysOfWeek: null };
   const [f, setF] = useState<SlotFields>(blank);
   return (
+    <div className="overflow-x-auto">
     <table className="w-full text-sm">
       <tbody>
         <tr>
@@ -299,6 +307,7 @@ function AddSlot({
         </tr>
       </tbody>
     </table>
+    </div>
   );
 }
 
@@ -325,10 +334,10 @@ function SlotInputs({
   return (
     <>
       <td className="py-1 pr-2">
-        <input className="input w-full" value={f.label} placeholder={placeholder} onChange={(e) => setF({ ...f, label: e.target.value })} />
+        <input className="input w-full" aria-label="Label" value={f.label} placeholder={placeholder} onChange={(e) => setF({ ...f, label: e.target.value })} />
       </td>
       <td className="py-1 pr-2">
-        <select className="input" value={f.positionId} onChange={(e) => setF({ ...f, positionId: Number(e.target.value) })}>
+        <select className="input" aria-label="Position" value={f.positionId} onChange={(e) => setF({ ...f, positionId: Number(e.target.value) })}>
           {positions.map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}
@@ -337,19 +346,21 @@ function SlotInputs({
         </select>
       </td>
       <td className="py-1 pr-2">
-        <input type="time" className="input" value={f.startTime} onChange={(e) => setF({ ...f, startTime: e.target.value })} />
+        <input type="time" className="input" aria-label="Start" value={f.startTime} onChange={(e) => setF({ ...f, startTime: e.target.value })} />
       </td>
       <td className="py-1 pr-2">
-        <input type="time" className="input" value={f.endTime} onChange={(e) => setF({ ...f, endTime: e.target.value })} />
+        <input type="time" className="input" aria-label="End" value={f.endTime} onChange={(e) => setF({ ...f, endTime: e.target.value })} />
       </td>
       <td className="py-1 pr-2 whitespace-nowrap" title={days.length ? "Only on the ticked days" : "Every day — tick days to limit"}>
         {DAY_CHIPS[dayType].map(([d, l]) => (
           <button
             key={d}
             type="button"
+            aria-label={DAY_NAMES[d]}
+            aria-pressed={days.includes(d)}
             onClick={() => toggle(d)}
             className={`mr-0.5 h-6 w-6 rounded text-[11px] cursor-pointer ${
-              days.length === 0 ? "bg-zinc-100 text-zinc-400" : days.includes(d) ? "bg-zinc-900 text-white" : "border border-zinc-300 text-zinc-400"
+              days.length === 0 ? "bg-zinc-100 text-zinc-700" : days.includes(d) ? "bg-zinc-900 text-white" : "border border-zinc-300 text-zinc-500"
             }`}
           >
             {l}
@@ -357,10 +368,10 @@ function SlotInputs({
         ))}
       </td>
       <td className="py-1 pr-2">
-        <input type="number" min={0} className="input w-20" value={f.breakMin} onChange={(e) => setF({ ...f, breakMin: Number(e.target.value) || 0 })} />
+        <input type="number" min={0} className="input w-20" aria-label="Break in minutes" value={f.breakMin} onChange={(e) => setF({ ...f, breakMin: Number(e.target.value) || 0 })} />
       </td>
       <td className="py-1 pr-2">
-        <select className="input" value={f.squareJobId ?? ""} onChange={(e) => setF({ ...f, squareJobId: e.target.value || null })}>
+        <select className="input" aria-label="Fallback pay job" value={f.squareJobId ?? ""} onChange={(e) => setF({ ...f, squareJobId: e.target.value || null })}>
           <option value="">— none —</option>
           {jobs.map((j) => (
             <option key={j.id} value={j.id}>

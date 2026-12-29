@@ -49,7 +49,7 @@ export default function AreasPage() {
   return (
     <>
       <Nav squareEnv={squareEnv} />
-      <main className="mx-auto max-w-screen-lg space-y-6 p-4">
+      <main id="main" className="mx-auto max-w-screen-lg space-y-6 p-4">
         <div>
           <h1 className="text-xl font-bold">Work Areas</h1>
           <p className="text-sm text-zinc-500">
@@ -102,7 +102,7 @@ function LocationAreas({
         </button>
       </div>
       {areas.length === 0 && !adding && (
-        <p className="text-sm text-zinc-400">No areas yet — e.g. “Front of House”, “Kitchen”, “Bar”.</p>
+        <p className="text-sm text-zinc-500">No areas yet — e.g. “Front of House”, “Kitchen”, “Bar”.</p>
       )}
       <div className="space-y-2">
         {areas.map((a) => (
@@ -159,9 +159,9 @@ function TargetLaborInput({
           await onChanged();
         }}
       />
-      % {saved && <span className="text-emerald-600">✓</span>}
+      % {saved && <span className="text-emerald-700">✓</span>}
       <span
-        className="cursor-help text-zinc-300"
+        className="cursor-help text-zinc-500"
         title="Colors the builder's day headers: scheduled cost vs projected sales (5-week average). Green at/below target, amber within 3 points, red beyond."
       >
         ?
@@ -246,16 +246,16 @@ function AreaForm({
 
   return (
     <div className="flex flex-wrap items-end gap-3 rounded-md border border-zinc-300 bg-zinc-50 px-3 py-2">
-      <div>
-        <label className="label">Name</label>
+      <label className="block">
+        <span className="label">Name</span>
         <input className="input" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
-      </div>
-      <div>
-        <label className="label">Color</label>
+      </label>
+      <label className="block">
+        <span className="label">Color</span>
         <input type="color" className="h-9 w-12 cursor-pointer rounded border border-zinc-300" value={color} onChange={(e) => setColor(e.target.value)} />
-      </div>
-      <div>
-        <label className="label">Default Square job</label>
+      </label>
+      <label className="block">
+        <span className="label">Default Square job</span>
         <select className="input" value={jobId} onChange={(e) => setJobId(e.target.value)}>
           <option value="">— none —</option>
           {jobs.map((j) => (
@@ -264,15 +264,15 @@ function AreaForm({
             </option>
           ))}
         </select>
-      </div>
-      <div>
-        <label className="label">Weekly budget ($, optional)</label>
+      </label>
+      <label className="block">
+        <span className="label">Weekly budget ($, optional)</span>
         <input className="input w-28" type="number" min={0} value={budget} onChange={(e) => setBudget(e.target.value)} />
-      </div>
-      <div>
-        <label className="label" title="Availability page turns a day red when fewer people than this could work">
+      </label>
+      <label className="block">
+        <span className="label" title="Availability page turns a day red when fewer people than this could work">
           Min available / day
-        </label>
+        </span>
         <input
           className="input w-24"
           type="number"
@@ -281,7 +281,7 @@ function AreaForm({
           value={minCov}
           onChange={(e) => setMinCov(e.target.value)}
         />
-      </div>
+      </label>
       <div className="w-full">
         <span className="label" title="Which Square jobs belong to this area. Pull from Square uses this to put each Square shift in the right area.">
           Square jobs in this area

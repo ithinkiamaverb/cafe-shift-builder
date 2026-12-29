@@ -2,6 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { api } from "../ui/api";
+import Dialog from "../ui/Dialog";
+import WarningMark from "../ui/WarningMark";
+import { plainDates } from "../ui/dates";
 import { fmtTime, type Shift, type SlotInstance } from "./types";
 
 interface Candidate {
@@ -76,15 +79,20 @@ export default function SlotPicker({
 
   const day = new Date(`${inst.date}T12:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/30 p-4 pt-24" onClick={onClose}>
-      <div className="card w-full max-w-md p-4" onClick={(e) => e.stopPropagation()}>
-        <div className="mb-3">
-          <div className="text-base font-semibold">{inst.label}</div>
-          <div className="text-xs text-zinc-500">
+    <Dialog
+      title={
+        <>
+          {inst.label}
+          <span className="block text-xs font-normal text-zinc-500">
             {day} · {fmtTime(inst.startTime)}–{fmtTime(inst.endTime)}
-          </div>
-        </div>
-        {error && <div className="mb-2 rounded border border-red-200 bg-red-50 p-2 text-sm text-red-800">{error}</div>}
+          </span>
+        </>
+      }
+      onClose={onClose}
+      busy={busy}
+    >
+      <div>
+        {error && <div className="mb-2 rounded border border-red-200 bg-red-50 p-2 text-sm text-red-800" role="alert">{plainDates(error)}</div>}
         {(!current || currentInferred) && otherShifts.length > 0 && onUseShift && (
           <div className="mb-3">
             <div className="mb-1 text-xs font-semibold text-zinc-500">Use a shift already on this day</div>
@@ -127,21 +135,22 @@ export default function SlotPicker({
               disabled={busy}
               onClick={() => pick(c.employeeId)}
               className={`block w-full rounded border px-3 py-2 text-left hover:bg-zinc-50 cursor-pointer ${
-                c.blocked ? "border-zinc-100 opacity-50" : "border-zinc-200"
+                c.blocked ? "border-zinc-100 bg-zinc-50 text-zinc-600" : "border-zinc-200"
               } ${current?.employeeId === c.employeeId ? "ring-2 ring-sky-400" : ""}`}
-              title={c.warnings.map((w) => w.message).join("\n") || "No conflicts"}
+              title={c.warnings.map((w) => plainDates(w.message)).join("\n") || "No conflicts"}
             >
               <div className="flex items-center gap-2 text-sm">
                 <span className="font-medium">{c.name}</span>
-                <span className="ml-auto text-xs tabular-nums text-zinc-500">
+                <span className="ml-auto text-xs tabular-nums text-zinc-600">
                   {c.weekHours.toFixed(1)}h{c.preferredHours != null ? ` / ${c.preferredHours} preferred` : ""}
                 </span>
               </div>
               {c.warnings.length > 0 && (
                 <div className="mt-0.5 space-y-0.5">
                   {c.warnings.slice(0, 2).map((w) => (
-                    <div key={w.message} className={`text-[11px] ${w.severity === "red" ? "text-red-700" : "text-amber-700"}`}>
-                      {w.severity === "red" ? "●" : "○"} {w.message}
+                    <div key={w.message} className={`text-xs ${w.severity === "red" ? "text-red-700" : "text-amber-700"}`}>
+                      <WarningMark severity={w.severity} className="mr-1" />
+                      {plainDates(w.message)}
                     </div>
                   ))}
                 </div>
@@ -165,6 +174,6 @@ export default function SlotPicker({
           </button>
         </div>
       </div>
-    </div>
+    </Dialog>
   );
 }

@@ -3,6 +3,7 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
 import Nav from "../ui/Nav";
 import { api } from "../ui/api";
+import { fmtDate } from "../ui/dates";
 
 interface Entry {
   id: number;
@@ -44,7 +45,7 @@ export default function PublishLogPage() {
   return (
     <>
       <Nav squareEnv={squareEnv} />
-      <main className="mx-auto max-w-screen-lg space-y-4 p-4">
+      <main id="main" className="mx-auto max-w-screen-lg space-y-4 p-4">
         <h1 className="text-xl font-bold">Publish Log</h1>
         <div className="card overflow-x-auto">
           <table className="w-full text-sm">
@@ -62,13 +63,13 @@ export default function PublishLogPage() {
               {entries.map((e) => (
                 <Fragment key={e.id}>
                   <tr className={`border-b border-zinc-100 ${e.failed > 0 ? "bg-red-50" : ""}`}>
-                    <td className="px-3 py-2">{new Date(e.createdAt).toLocaleString()}</td>
+                    <td className="px-3 py-2">{new Date(e.createdAt).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}</td>
                     <td className="px-3 py-2 font-medium">{e.managerName ?? "—"}</td>
                     <td className="px-3 py-2">
                       {e.locationId ? locName.get(e.locationId) ?? e.locationId : "—"}
                       {e.workAreaId != null && ` / ${areaName.get(e.workAreaId) ?? e.workAreaId}`}
                     </td>
-                    <td className="px-3 py-2">{e.rangeStart ?? "—"}</td>
+                    <td className="px-3 py-2">{e.rangeStart ? fmtDate(e.rangeStart, { year: true }) : "—"}</td>
                     <td className="px-3 py-2">
                       {e.attempted != null && e.attempted !== e.shiftCount ? `${e.shiftCount} of ${e.attempted}` : e.shiftCount}
                       {e.failed > 0 && <span className="ml-2 font-semibold text-red-700">{e.failed} failed</span>}
@@ -88,7 +89,7 @@ export default function PublishLogPage() {
               ))}
               {entries.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="px-3 py-6 text-center text-zinc-400">
+                  <td colSpan={6} className="px-3 py-6 text-center text-zinc-500">
                     Nothing published yet.
                   </td>
                 </tr>

@@ -171,7 +171,7 @@ export default function RequestsPage() {
   return (
     <>
       <Nav squareEnv={squareEnv} />
-      <main className="mx-auto max-w-screen-xl space-y-4 p-3 sm:p-4">
+      <main id="main" className="mx-auto max-w-screen-xl space-y-4 p-3 sm:p-4">
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-xl font-bold">Requests</h1>
           <span className="text-sm text-zinc-500">
@@ -187,7 +187,7 @@ export default function RequestsPage() {
                 {scrape.status === "error" ? "❌" : scrape.status === "ok" ? "✓" : "…"}
               </span>
             ) : (
-              <span className="text-xs text-zinc-400">Demo data</span>
+              <span className="text-xs text-zinc-500">Demo data</span>
             )}
             <button className="btn-secondary" onClick={syncNow} disabled={syncing}>
               {syncing ? "Syncing…" : "Sync requests now"}
@@ -228,25 +228,25 @@ export default function RequestsPage() {
         {tab === "timeoff" ? (
           <>
             <div className="card flex flex-wrap items-end gap-3 p-3">
-              <div>
-                <label className="label">When</label>
+              <label className="block">
+                <span className="label">When</span>
                 <select className="input" value={fWhen} onChange={(e) => setFWhen(e.target.value as typeof fWhen)}>
                   <option value="upcoming">Upcoming</option>
                   <option value="past">Past</option>
                   <option value="all">All</option>
                 </select>
-              </div>
-              <div>
-                <label className="label">Status</label>
+              </label>
+              <label className="block">
+                <span className="label">Status</span>
                 <select className="input" value={fStatus} onChange={(e) => setFStatus(e.target.value as typeof fStatus)}>
                   <option value="all">All</option>
                   <option value="pending">Pending</option>
                   <option value="approved">Approved</option>
                   <option value="declined">Declined / canceled</option>
                 </select>
-              </div>
-              <div>
-                <label className="label">Location</label>
+              </label>
+              <label className="block">
+                <span className="label">Location</span>
                 <select className="input" value={fLocation} onChange={(e) => chooseLocation(e.target.value)}>
                   <option value="all">All locations</option>
                   {locations.map((l) => (
@@ -255,7 +255,7 @@ export default function RequestsPage() {
                     </option>
                   ))}
                 </select>
-              </div>
+              </label>
               {/* phone: When, Status and Location only, so the first request is on the first screen */}
               <div className="hidden sm:block">
                 <label className="label">Search name or reason</label>
@@ -302,9 +302,9 @@ export default function RequestsPage() {
                               Review in Square ↗
                             </a>
                           ) : (
-                            <span className="text-xs text-zinc-400">{t.source === "scrape" ? "from Square" : "entered here"}</span>
+                            <span className="text-xs text-zinc-500">{t.source === "scrape" ? "from Square" : "entered here"}</span>
                           )}
-                          <button className="px-2 py-2 text-xs text-red-500" onClick={() => removeTimeOff(t)}>
+                          <button className="px-2 py-2 text-xs text-red-700" onClick={() => removeTimeOff(t)}>
                             delete
                           </button>
                         </div>
@@ -314,7 +314,7 @@ export default function RequestsPage() {
                 </section>
               ))}
               {shownTimeOff.length === 0 && (
-                <div className="card p-6 text-center text-sm text-zinc-400">
+                <div className="card p-6 text-center text-sm text-zinc-500">
                   {timeOff.length === 0 ? "No time-off entries yet." : fStatus === "pending" ? "No pending requests here. Nothing waits on you." : "Nothing matches these filters."}
                 </div>
               )}
@@ -345,12 +345,12 @@ export default function RequestsPage() {
                       const also = alsoOffLine(t);
                       return (
                         <tr key={t.id} className="border-b border-zinc-100 align-top">
-                          <td className="px-3 py-2 font-medium">{nameById.get(t.employeeId) ?? t.employeeId}</td>
+                          <td className="whitespace-nowrap px-3 py-2 font-medium">{nameById.get(t.employeeId) ?? t.employeeId}</td>
                           <td className="whitespace-nowrap px-3 py-2">
                             {fmtDate(t.startDate)}
                             {t.endDate !== t.startDate && ` → ${fmtDate(t.endDate)}`}
                           </td>
-                          <td className="px-3 py-2">{t.startTime ? `${t.startTime}–${t.endTime}` : "all day"}</td>
+                          <td className="whitespace-nowrap px-3 py-2">{t.startTime ? `${t.startTime}–${t.endTime}` : "all day"}</td>
                           <td className="px-3 py-2">
                             <span className={statusBadge(t.status)}>{t.status}</span>
                             {t.status === "pending" && (
@@ -358,7 +358,7 @@ export default function RequestsPage() {
                                 href={SQUARE_TIMEOFF_URL}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="ml-2 whitespace-nowrap text-xs text-sky-700 hover:underline"
+                                className="ml-2 inline-flex min-h-6 items-center whitespace-nowrap text-xs text-sky-700 hover:underline"
                                 title="Approve or decline in the Square Dashboard; the status syncs back here"
                               >
                                 Review in Square ↗
@@ -377,12 +377,12 @@ export default function RequestsPage() {
                                 )}
                               </div>
                             ) : also || t.status === "declined" || t.endDate < today ? null : (
-                              <span className="text-zinc-400">nobody else off</span>
+                              <span className="text-zinc-500">nobody else off</span>
                             )}
                           </td>
                           <td className="px-3 py-2 text-xs text-zinc-500">{t.source}</td>
                           <td className="px-3 py-2 text-right">
-                            <button className="cursor-pointer text-xs text-red-500 hover:underline" onClick={() => removeTimeOff(t)}>
+                            <button className="min-h-6 cursor-pointer text-xs text-red-700 hover:underline" aria-label={`Delete time off for ${nameById.get(t.employeeId) ?? "this person"}`} onClick={() => removeTimeOff(t)}>
                               delete
                             </button>
                           </td>
@@ -394,7 +394,7 @@ export default function RequestsPage() {
                 {shownTimeOff.length === 0 && (
                   <tbody>
                     <tr>
-                      <td colSpan={7} className="px-3 py-6 text-center text-zinc-400">
+                      <td colSpan={7} className="px-3 py-6 text-center text-zinc-500">
                         {timeOff.length === 0 ? "No time-off entries yet." : fStatus === "pending" ? "No pending requests here. Nothing waits on you." : "Nothing matches these filters."}
                       </td>
                     </tr>
@@ -428,7 +428,7 @@ export default function RequestsPage() {
                 <tbody>
                   {availability.map((a) => (
                     <tr key={a.id} className="border-b border-zinc-100">
-                      <td className="px-3 py-2 font-medium">{nameById.get(a.employeeId) ?? a.employeeId}</td>
+                      <td className="whitespace-nowrap px-3 py-2 font-medium">{nameById.get(a.employeeId) ?? a.employeeId}</td>
                       <td className="px-3 py-2">
                         {a.dayOfWeek != null
                           ? `Every ${DOW[a.dayOfWeek]}`
@@ -447,7 +447,7 @@ export default function RequestsPage() {
                       <td className="px-3 py-2 text-xs text-zinc-500">{a.source}</td>
                       <td className="px-3 py-2 text-right">
                         <button
-                          className="text-xs text-red-500 hover:underline cursor-pointer"
+                          className="text-xs text-red-700 hover:underline cursor-pointer"
                           onClick={async () => {
                             const who = nameById.get(a.employeeId) ?? "this person";
                             const what = a.dayOfWeek != null ? `every ${DOW[a.dayOfWeek]}` : `${a.startDate}`;
@@ -463,7 +463,7 @@ export default function RequestsPage() {
                   ))}
                   {availability.length === 0 && (
                     <tr>
-                      <td colSpan={6} className="px-3 py-6 text-center text-zinc-400">
+                      <td colSpan={6} className="px-3 py-6 text-center text-zinc-500">
                         No availability entries yet.
                       </td>
                     </tr>
@@ -533,8 +533,8 @@ function AddTimeOff({ employees, onAdded }: { employees: Employee[]; onAdded: ()
 
   return (
     <div className="flex flex-wrap items-end gap-3">
-      <div>
-        <label className="label">Employee</label>
+      <label className="block">
+        <span className="label">Employee</span>
         <select className="input" value={employeeId} onChange={(e) => setEmployeeId(e.target.value)}>
           <option value="">select…</option>
           {employees.map((e) => (
@@ -543,35 +543,35 @@ function AddTimeOff({ employees, onAdded }: { employees: Employee[]; onAdded: ()
             </option>
           ))}
         </select>
-      </div>
-      <div>
-        <label className="label">Status</label>
+      </label>
+      <label className="block">
+        <span className="label">Status</span>
         <select className="input" value={status} onChange={(e) => setStatus(e.target.value as "approved" | "pending")}>
           <option value="approved">approved</option>
           <option value="pending">pending</option>
         </select>
-      </div>
-      <div>
-        <label className="label">From</label>
+      </label>
+      <label className="block">
+        <span className="label">From</span>
         <input type="date" className="input" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
-      </div>
-      <div>
-        <label className="label">To</label>
+      </label>
+      <label className="block">
+        <span className="label">To</span>
         <input type="date" className="input" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
-      </div>
+      </label>
       <label className="mb-2 flex items-center gap-1.5 text-sm">
         <input type="checkbox" checked={allDay} onChange={(e) => setAllDay(e.target.checked)} /> all day
       </label>
       {!allDay && (
         <>
-          <div>
-            <label className="label">Start</label>
+          <label className="block">
+            <span className="label">Start</span>
             <input type="time" className="input" value={startTime} onChange={(e) => setStartTime(e.target.value)} />
-          </div>
-          <div>
-            <label className="label">End</label>
+          </label>
+          <label className="block">
+            <span className="label">End</span>
             <input type="time" className="input" value={endTime} onChange={(e) => setEndTime(e.target.value)} />
-          </div>
+          </label>
         </>
       )}
       <button
@@ -616,8 +616,8 @@ function AddAvailability({ employees, onAdded }: { employees: Employee[]; onAdde
 
   return (
     <div className="card flex flex-wrap items-end gap-3 p-3">
-      <div>
-        <label className="label">Employee</label>
+      <label className="block">
+        <span className="label">Employee</span>
         <select className="input" value={employeeId} onChange={(e) => setEmployeeId(e.target.value)}>
           <option value="">select…</option>
           {employees.map((e) => (
@@ -626,16 +626,16 @@ function AddAvailability({ employees, onAdded }: { employees: Employee[]; onAdde
             </option>
           ))}
         </select>
-      </div>
-      <div>
-        <label className="label">Type</label>
+      </label>
+      <label className="block">
+        <span className="label">Type</span>
         <select className="input" value={kind} onChange={(e) => setKind(e.target.value as "available" | "unavailable")}>
           <option value="available">Available</option>
           <option value="unavailable">Unavailable</option>
         </select>
-      </div>
-      <div>
-        <label className="label">Every</label>
+      </label>
+      <label className="block">
+        <span className="label">Every</span>
         <select className="input" value={dow} onChange={(e) => setDow(e.target.value)}>
           {DOW.map((d, i) => (
             <option key={d} value={i}>
@@ -643,20 +643,20 @@ function AddAvailability({ employees, onAdded }: { employees: Employee[]; onAdde
             </option>
           ))}
         </select>
-      </div>
+      </label>
       <label className="mb-2 flex items-center gap-1.5 text-sm">
         <input type="checkbox" checked={allDay} onChange={(e) => setAllDay(e.target.checked)} /> all day
       </label>
       {!allDay && (
         <>
-          <div>
-            <label className="label">From</label>
+          <label className="block">
+            <span className="label">From</span>
             <input type="time" className="input" value={startTime} onChange={(e) => setStartTime(e.target.value)} />
-          </div>
-          <div>
-            <label className="label">To</label>
+          </label>
+          <label className="block">
+            <span className="label">To</span>
             <input type="time" className="input" value={endTime} onChange={(e) => setEndTime(e.target.value)} />
-          </div>
+          </label>
         </>
       )}
       <button

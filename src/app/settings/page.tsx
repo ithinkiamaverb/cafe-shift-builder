@@ -64,9 +64,9 @@ export default function SettingsPage() {
     const { main, sub } = agoParts(at);
     const second = [sub, extra].filter(Boolean).join(" · ");
     return (
-      <td className={`whitespace-nowrap py-2 pr-4 align-top text-xs ${at ? "text-zinc-700" : "text-zinc-400"}`}>
+      <td className={`whitespace-nowrap py-2 pr-4 align-top text-xs ${at ? "text-zinc-700" : "text-zinc-500"}`}>
         <div>{main}</div>
-        {second && <div className="text-zinc-400">{second}</div>}
+        {second && <div className="text-zinc-500">{second}</div>}
       </td>
     );
   }
@@ -74,7 +74,7 @@ export default function SettingsPage() {
   return (
     <>
       <Nav squareEnv={squareEnv} />
-      <main className="mx-auto max-w-4xl space-y-6 p-4">
+      <main id="main" className="mx-auto max-w-4xl space-y-6 p-4">
         <h1 className="text-xl font-bold">Settings</h1>
         {error && (
           <div className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</div>
@@ -95,14 +95,14 @@ export default function SettingsPage() {
               Weekly scheduled hours: warn at the first number, red at the second (default 38 and 40).
             </p>
             <div className="flex items-end gap-3">
-              <div>
-                <label className="label">Warn at (hours)</label>
+              <label className="block">
+                <span className="label">Warn at (hours)</span>
                 <input className="input w-24" type="number" value={otWarn} onChange={(e) => setOtWarn(e.target.value)} />
-              </div>
-              <div>
-                <label className="label">Red at (hours)</label>
+              </label>
+              <label className="block">
+                <span className="label">Red at (hours)</span>
                 <input className="input w-24" type="number" value={otRed} onChange={(e) => setOtRed(e.target.value)} />
-              </div>
+              </label>
               <button
                 className="btn-primary"
                 onClick={async () => {
@@ -166,7 +166,7 @@ export default function SettingsPage() {
                       <td className="py-2 text-right align-top">
                         {me && m.id !== me.id && (
                           <button
-                            className="text-xs text-red-500 hover:underline cursor-pointer"
+                            className="text-xs text-red-700 hover:underline cursor-pointer"
                             onClick={async () => {
                               if (!confirm(`Remove manager ${m.name}?`)) return;
                               await api(`/api/managers/${m.id}`, { method: "DELETE" });
@@ -189,18 +189,18 @@ export default function SettingsPage() {
 
             <div className="space-y-3 rounded-md border border-zinc-200 bg-zinc-50 p-3">
               <div className="flex flex-wrap items-end gap-3">
-                <div>
-                  <label className="label">Name</label>
+                <label className="block">
+                  <span className="label">Name</span>
                   <input className="input" value={newManager.name} onChange={(e) => setNewManager({ ...newManager, name: e.target.value })} />
-                </div>
-                <div>
-                  <label className="label">Email</label>
+                </label>
+                <label className="block">
+                  <span className="label">Email</span>
                   <input className="input" type="email" value={newManager.email} onChange={(e) => setNewManager({ ...newManager, email: e.target.value })} />
-                </div>
-                <div>
-                  <label className="label">Password (blank = Google sign-in only)</label>
+                </label>
+                <label className="block">
+                  <span className="label">Password (blank = Google sign-in only)</span>
                   <input className="input" type="password" value={newManager.password} onChange={(e) => setNewManager({ ...newManager, password: e.target.value })} />
-                </div>
+                </label>
               </div>
               <div>
                 <span className="label">Location access — check none for all-locations admin</span>
@@ -220,7 +220,7 @@ export default function SettingsPage() {
                     </label>
                   ))}
                 </div>
-                <p className="mt-1 text-xs text-zinc-400">
+                <p className="mt-1 text-xs text-zinc-500">
                   Scoped managers only see their locations&apos; schedules, roster, areas, requests,
                   and publish history — enforced server-side.
                 </p>
@@ -249,7 +249,7 @@ export default function SettingsPage() {
               >
                 Add manager
               </button>
-              <p className="text-xs text-zinc-400">
+              <p className="text-xs text-zinc-500">
                 Use their Google Workspace email so &quot;Sign in with Google&quot; works. Adding an
                 existing email resets that manager&apos;s password and location access.
               </p>

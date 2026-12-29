@@ -3,6 +3,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DndContext, PointerSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import Nav from "../ui/Nav";
+import Dialog from "../ui/Dialog";
+import Menu from "../ui/Menu";
+import WarningMark from "../ui/WarningMark";
+import { fmtDate, plainDates } from "../ui/dates";
+import { groupWarnings } from "@/lib/guardrails/engine";
 import { api } from "../ui/api";
 import { summarizeStaffView } from "@/lib/staff-view";
 import WeekGrid, { parseCellId } from "./WeekGrid";
@@ -100,6 +105,13 @@ export default function BuilderPage() {
   const [templates, setTemplates] = useState<Template[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  // Messages float over the page, so the grid never jumps; longer ones stay up longer.
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), Math.max(4000, toast.length * 70));
+    return () => clearTimeout(t);
+  }, [toast]);
+  const [applying, setApplying] = useState<Template | null>(null);
   // shifts the last pull found differing from Square at the same version (app copy kept)
   const [keptHere, setKeptHere] = useState<string[]>([]);
   const [reverting, setReverting] = useState(false);
@@ -187,7 +199,6 @@ export default function BuilderPage() {
         if (s) {
           setClipboard(s);
           setToast("Shift copied — hover a cell and press ⌘V");
-          setTimeout(() => setToast(null), 2500);
         }
       }
       if (e.key === "v" && clipboard && hoverCell && bundle) {
@@ -208,8 +219,7 @@ export default function BuilderPage() {
         })
           .then(load)
           .catch((err) => {
-            setToast(`✋ ${err instanceof Error ? err.message : "Paste failed"}`);
-            setTimeout(() => setToast(null), 4000);
+            setToast(err instanceof Error ? err.message : "Paste failed");
           });
       }
     }
@@ -239,8 +249,7 @@ export default function BuilderPage() {
       });
     } catch (err) {
       // overlap rejected by the server — revert via reload and explain
-      setToast(`✋ ${err instanceof Error ? err.message : "Move failed"}`);
-      setTimeout(() => setToast(null), 4000);
+      setToast(`${err instanceof Error ? err.message : "Move failed"}`);
     }
     await load();
   }
@@ -260,8 +269,7 @@ export default function BuilderPage() {
     try {
       await api("/api/slots/swap", { method: "POST", json: body });
     } catch (err) {
-      setToast(`✋ ${err instanceof Error ? err.message : "Could not move that shift"}`);
-      setTimeout(() => setToast(null), 4000);
+      setToast(`${err instanceof Error ? err.message : "Could not move that shift"}`);
     }
     await load();
   }
@@ -305,14 +313,12 @@ export default function BuilderPage() {
       const changed = report.inserted + report.updated + report.conflicts.length + report.skipped.length;
       if (!opts.quiet || changed > 0) {
         setToast(`${opts.quiet ? "Synced with Square" : "Pulled from Square"} (whole location, this week): ${parts.join(" · ")}`);
-        setTimeout(() => setToast(null), 9000);
       }
       await load();
     } catch (e) {
       const msg = e instanceof Error ? e.message : "Pull from Square failed";
       if (opts.quiet) {
         setToast(`Couldn't sync with Square just now (${msg}). Showing what the app has; press Pull from Square to retry.`);
-        setTimeout(() => setToast(null), 9000);
       } else {
         setError(msg);
       }
@@ -341,7 +347,6 @@ export default function BuilderPage() {
       }
       setKeptHere([]);
       setToast(`Copied Square's version onto ${done} shift${done === 1 ? "" : "s"}`);
-      setTimeout(() => setToast(null), 5000);
     } catch (e) {
       setError(`Used Square's version for ${done} of ${keptHere.length}: ${e instanceof Error ? e.message : "failed"}`);
     } finally {
@@ -366,10 +371,26 @@ export default function BuilderPage() {
           (res.skipped.length > 0 ? ` Skipped ${res.skipped.length} (would overlap existing shifts).` : "") +
           ` ${res.conflictReport.total} warnings (${res.conflictReport.red} red).`,
       );
-      setTimeout(() => setToast(null), 4000);
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Copy failed");
+    }
+  }
+
+  async function applyTemplate(t: Template, includeAssignees: boolean) {
+    setApplying(null);
+    try {
+      const applied = await api<{ created: number; skipped: string[] }>(`/api/templates/${t.id}/apply`, {
+        method: "POST",
+        json: { weekStart, includeAssignees },
+      });
+      setToast(
+        `Added ${applied.created} shifts from "${t.name}"` +
+          (applied.skipped.length > 0 ? `; skipped ${applied.skipped.length} that would double-book someone` : ""),
+      );
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not use the template");
     }
   }
 
@@ -399,10 +420,12 @@ export default function BuilderPage() {
   return (
     <>
       <Nav squareEnv={meta?.squareEnv} />
-      <main className="mx-auto max-w-screen-2xl space-y-3 p-4">
+      <main id="main" className="mx-auto max-w-screen-2xl space-y-3 p-4">
+        <h1 className="sr-only">Schedule builder</h1>
         <div className="flex flex-wrap items-center gap-2">
           <select
             className="input"
+            aria-label="Location"
             value={locationId}
             onChange={(e) => {
               setLocationId(e.target.value);
@@ -418,6 +441,7 @@ export default function BuilderPage() {
           </select>
           <select
             className="input"
+            aria-label="Area"
             value={areaId ?? ""}
             onChange={(e) => setAreaId(Number(e.target.value) || null)}
           >
@@ -430,7 +454,7 @@ export default function BuilderPage() {
           </select>
 
           <div className="flex items-center rounded-md border border-zinc-300 bg-white">
-            <button className="px-2 py-1.5 text-sm hover:bg-zinc-100 cursor-pointer" onClick={() => goToWeek(addDays(weekStart, -7))}>
+            <button className="px-2 py-1.5 text-sm hover:bg-zinc-100 cursor-pointer" aria-label="Previous week" onClick={() => goToWeek(addDays(weekStart, -7))}>
               ←
             </button>
             {/* Week picker: the native date input sits invisibly over the label, so a
@@ -440,7 +464,7 @@ export default function BuilderPage() {
               className="relative border-x border-zinc-200 px-3 py-1.5 text-sm hover:bg-zinc-100 cursor-pointer"
               title="Pick a date to jump to its week"
             >
-              Week of {weekStart} <span className="text-zinc-400">▾</span>
+              Week of {fmtDate(weekStart, { year: true })} <span className="text-zinc-500">▾</span>
               <input
                 type="date"
                 aria-label="Pick a week"
@@ -458,7 +482,7 @@ export default function BuilderPage() {
                 }}
               />
             </label>
-            <button className="px-2 py-1.5 text-sm hover:bg-zinc-100 cursor-pointer" onClick={() => goToWeek(addDays(weekStart, 7))}>
+            <button className="px-2 py-1.5 text-sm hover:bg-zinc-100 cursor-pointer" aria-label="Next week" onClick={() => goToWeek(addDays(weekStart, 7))}>
               →
             </button>
           </div>
@@ -473,23 +497,24 @@ export default function BuilderPage() {
               <button className="btn-secondary" onClick={() => setDayDate(null)}>
                 ← Week view
               </button>
-              <div className="flex items-center rounded-md border border-zinc-300">
-                <button className="px-2 py-1.5 text-sm hover:bg-zinc-100 cursor-pointer" title="Previous day" onClick={() => goToDay(addDays(dayDate, -1))}>
+              <div className="flex items-center rounded-md border border-zinc-300 bg-white">
+                <button className="px-2 py-1.5 text-sm hover:bg-zinc-100 cursor-pointer" aria-label="Previous day" title="Previous day" onClick={() => goToDay(addDays(dayDate, -1))}>
                   ‹
                 </button>
                 <span className="px-2 text-sm font-medium">
                   {new Date(`${dayDate}T12:00:00`).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })}
                 </span>
-                <button className="px-2 py-1.5 text-sm hover:bg-zinc-100 cursor-pointer" title="Next day" onClick={() => goToDay(addDays(dayDate, 1))}>
+                <button className="px-2 py-1.5 text-sm hover:bg-zinc-100 cursor-pointer" aria-label="Next day" title="Next day" onClick={() => goToDay(addDays(dayDate, 1))}>
                   ›
                 </button>
               </div>
             </>
           ) : (
-            <div className="flex rounded-md border border-zinc-300" role="group" aria-label="View">
+            <div className="flex overflow-hidden rounded-md border border-zinc-300 bg-white" role="group" aria-label="View">
               {(["people", "roles"] as const).map((v) => (
                 <button
                   key={v}
+                  aria-pressed={view === v}
                   className={`px-3 py-1.5 text-sm cursor-pointer ${view === v ? "bg-zinc-900 text-white" : "hover:bg-zinc-100"}`}
                   onClick={() => setView(v)}
                   title={v === "roles" ? "Rows are role slots (Opening Register, Mid…); fill each with a person" : "Rows are people"}
@@ -499,31 +524,7 @@ export default function BuilderPage() {
               ))}
             </div>
           )}
-          {!dayDate && view === "roles" && bundle && bundle.roles.rows.length > 0 && (
-            <button
-              className="btn-secondary"
-              title="Add an open shift for every slot not yet filled this week"
-              onClick={async () => {
-                try {
-                  const r = await api<{ created: number }>("/api/slots/generate", { method: "POST", json: { scheduleId: bundle.schedule.id } });
-                  setToast(r.created ? `Added ${r.created} open slot shifts — fill them, or use Auto-fill` : "Every slot this week already has a shift");
-                  setTimeout(() => setToast(null), 4000);
-                  await load();
-                } catch (e) {
-                  setError(e instanceof Error ? e.message : "Generate failed");
-                }
-              }}
-            >
-              ＋ Generate from pattern
-            </button>
-          )}
-
-          <label className="flex items-center gap-1.5 text-sm text-zinc-600">
-            <input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} />
-            Everyone at this location
-          </label>
-
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex flex-wrap items-center gap-2">
             {bundle && bundle.shifts.some((s) => !s.employeeId) && (
               <button
                 className="btn-secondary"
@@ -537,11 +538,10 @@ export default function BuilderPage() {
                     `Auto-filled ${res.assigned} shift${res.assigned === 1 ? "" : "s"}` +
                       (res.unfilled > 0 ? `; ${res.unfilled} left open (no eligible employee)` : ""),
                   );
-                  setTimeout(() => setToast(null), 4000);
                   await load();
                 }}
               >
-                ⚡ Auto-fill ({bundle.shifts.filter((s) => !s.employeeId).length})
+                Auto-fill ({bundle.shifts.filter((s) => !s.employeeId).length})
               </button>
             )}
             <button
@@ -550,11 +550,9 @@ export default function BuilderPage() {
               disabled={pulling}
               title="Bring in shifts already built in Square for this location and week, so publishing never duplicates them"
             >
-              {pulling ? "Pulling…" : "⤓ Pull from Square"}
+              {pulling ? "Pulling…" : "Pull from Square"}
             </button>
-            <details className="relative">
-              <summary className="btn-secondary list-none" title="Print day sheets or this week's grid">🖨 Print ▾</summary>
-              <div className="absolute right-0 z-40 mt-1 w-64 rounded-md border border-zinc-200 bg-white p-2 shadow-lg">
+            <Menu label="Print" title="Print day sheets or this week's grid">
                 {dayDate && (
                   <button className="w-full rounded px-2 py-1.5 text-left text-sm hover:bg-zinc-100 cursor-pointer" onClick={() => printSheets([dayDate])}>
                     Day sheet for {new Date(`${dayDate}T12:00:00`).toLocaleDateString("en-US", { weekday: "long" })}
@@ -576,11 +574,8 @@ export default function BuilderPage() {
                 <a className="block rounded px-2 py-1.5 text-sm text-zinc-600 hover:bg-zinc-100" href={`/day-sheet?locationId=${encodeURIComponent(locationId)}`}>
                   Edit day-sheet checklist…
                 </a>
-              </div>
-            </details>
-            <details className="relative" onToggle={(e) => (e.target as HTMLDetailsElement).open && void loadTemplates()}>
-              <summary className="btn-secondary list-none">Templates ▾</summary>
-              <div className="absolute right-0 z-40 mt-1 w-64 rounded-md border border-zinc-200 bg-white p-2 shadow-lg">
+            </Menu>
+            <Menu label="Templates" onOpen={() => void loadTemplates()}>
                 <button
                   className="w-full rounded px-2 py-1.5 text-left text-sm hover:bg-zinc-100 cursor-pointer"
                   onClick={async () => {
@@ -592,44 +587,29 @@ export default function BuilderPage() {
                     });
                     await loadTemplates();
                     setToast(`Template "${name}" saved`);
-                    setTimeout(() => setToast(null), 2500);
                   }}
                 >
-                  + Save this week as template
+                  Save this week as a template
                 </button>
                 <button
                   className="w-full rounded px-2 py-1.5 text-left text-sm hover:bg-zinc-100 cursor-pointer"
                   onClick={copyPreviousWeek}
                 >
-                  ⟳ Copy previous week
+                  Copy previous week
                 </button>
                 {templates.length > 0 && <div className="my-1 border-t border-zinc-100" />}
                 {templates.map((t) => (
                   <div key={t.id} className="flex items-center">
                     <button
                       className="flex-1 rounded px-2 py-1.5 text-left text-sm hover:bg-zinc-100 cursor-pointer"
-                      onClick={async () => {
-                        const unassigned = confirm(
-                          `Apply "${t.name}" to week of ${weekStart}?\n\nOK = keep assignees, Cancel = ask again unassigned`,
-                        );
-                        const applied = await api<{ created: number; skipped: string[] }>(
-                          `/api/templates/${t.id}/apply`,
-                          { method: "POST", json: { weekStart, includeAssignees: unassigned } },
-                        );
-                        if (applied.skipped.length > 0) {
-                          setToast(
-                            `Applied ${applied.created} shifts; skipped ${applied.skipped.length} (would overlap existing shifts).`,
-                          );
-                          setTimeout(() => setToast(null), 4000);
-                        }
-                        await load();
-                      }}
+                      onClick={() => setApplying(t)}
                     >
                       {t.name}
                     </button>
                     <button
-                      className="px-1 text-xs text-red-400 hover:text-red-600 cursor-pointer"
+                      className="min-h-6 min-w-6 text-xs text-red-700 hover:underline cursor-pointer"
                       title="Delete template"
+                      aria-label={`Delete template ${t.name}`}
                       onClick={async () => {
                         if (!confirm(`Delete template "${t.name}"?`)) return;
                         await api(`/api/templates/${t.id}`, { method: "DELETE" });
@@ -640,8 +620,7 @@ export default function BuilderPage() {
                     </button>
                   </div>
                 ))}
-              </div>
-            </details>
+            </Menu>
             <button
               className="btn-primary"
               onClick={() => setPublishOpen(true)}
@@ -654,8 +633,8 @@ export default function BuilderPage() {
         </div>
 
         {bundle && (
-          <div className="flex flex-wrap items-center gap-4 text-sm">
-            <span className="text-xs text-zinc-500" title="The builder pulls this location's week from Square when you open it (and hourly in the background).">
+          <div className="flex min-h-[34px] flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+            <span className="text-xs text-zinc-600" title="The builder pulls this location's week from Square when you open it (and hourly in the background).">
               {pulling
                 ? "Syncing with Square…"
                 : syncedAt
@@ -663,10 +642,10 @@ export default function BuilderPage() {
                   : "Not synced with Square yet"}
             </span>
             <span>
-              Scheduled cost: <strong>${(weekCost / 100).toFixed(2)}</strong>
+              Scheduled cost: <strong>${Math.round(weekCost / 100).toLocaleString("en-US")}</strong>
               {budget != null && (
-                <span className={weekCost > budget ? "ml-1 font-semibold text-red-600" : "ml-1 text-zinc-500"}>
-                  / ${(budget / 100).toFixed(0)} budget{weekCost > budget && " — over"}
+                <span className={weekCost > budget ? "ml-1 font-semibold text-red-700" : "ml-1 text-zinc-500"}>
+                  / ${Math.round(budget / 100).toLocaleString("en-US")} budget{weekCost > budget && " — over"}
                 </span>
               )}
             </span>
@@ -688,27 +667,80 @@ export default function BuilderPage() {
               )}
             </span>
             {bundle.warningsSummary.total > 0 && (
-              <span className={bundle.warningsSummary.red > 0 ? "text-red-600" : "text-amber-600"}>
-                {bundle.warningsSummary.red > 0 ? "🔴" : "⚠️"} {bundle.warningsSummary.total} warning
-                {bundle.warningsSummary.total === 1 ? "" : "s"}
-              </span>
+              <Menu
+                label={
+                  <>
+                    <WarningMark severity={bundle.warningsSummary.red > 0 ? "red" : "warn"} /> {bundle.warningsSummary.total} warning
+                    {bundle.warningsSummary.total === 1 ? "" : "s"}
+                  </>
+                }
+                title="Read this week's warnings"
+                buttonClass={`flex min-h-6 cursor-pointer items-center gap-1 hover:underline ${
+                  bundle.warningsSummary.red > 0 ? "text-red-700" : "text-amber-700"
+                }`}
+                panelClass="left-0 max-h-80 w-[min(26rem,calc(100vw-2rem))] overflow-y-auto p-3"
+              >
+                <ul className="space-y-1.5 text-zinc-900">
+                  {groupWarnings(bundle.shifts).map((f) => (
+                    <li key={f.key} className="flex items-start gap-2">
+                      <WarningMark severity={f.severity} className="mt-0.5" />
+                      <span>
+                        {plainDates(f.message)}
+                        {f.shiftIds.length > 1 && <span className="text-zinc-500"> · {f.shiftIds.length} shifts</span>}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </Menu>
             )}
             {bundle.sync.square?.status === "error" && (
-              <span className="text-red-600">Square sync failing — check Roster page</span>
+              <span className="text-red-700">Square sync failing — check Roster page</span>
             )}
             {bundle.sync.scrape?.status === "error" && (
-              <span className="text-red-600">Request scraper failing — check Requests page</span>
+              <span className="text-red-700">Request scraper failing — check Requests page</span>
             )}
-            {loading && <span className="text-zinc-400">refreshing…</span>}
+            {loading && <span className="text-zinc-500">refreshing…</span>}
+            <div className="ml-auto flex items-center gap-3">
+          {!dayDate && view === "roles" && bundle && bundle.roles.rows.length > 0 && (
+            <button
+              className="btn-secondary"
+              title="Add an open shift for every slot not yet filled this week"
+              onClick={async () => {
+                try {
+                  const r = await api<{ created: number }>("/api/slots/generate", { method: "POST", json: { scheduleId: bundle.schedule.id } });
+                  setToast(r.created ? `Added ${r.created} open slot shifts — fill them, or use Auto-fill` : "Every slot this week already has a shift");
+                  await load();
+                } catch (e) {
+                  setError(e instanceof Error ? e.message : "Generate failed");
+                }
+              }}
+            >
+              Generate from pattern
+            </button>
+          )}
+          {(dayDate || view === "people") && (
+          <label className="flex items-center gap-1.5 text-sm text-zinc-600">
+            <input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} />
+            Everyone at this location
+          </label>
+          )}
+            </div>
           </div>
         )}
 
         {error && (
-          <div className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</div>
+          <div className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800" role="alert">{plainDates(error)}</div>
         )}
-        {toast && (
-          <div className="rounded-md border border-zinc-200 bg-zinc-900 px-3 py-2 text-sm text-white">{toast}</div>
-        )}
+        <div role="status" className="no-print pointer-events-none fixed inset-x-4 bottom-4 z-50 flex justify-center">
+          {toast && (
+            <div className="pointer-events-auto flex max-w-2xl items-start gap-3 rounded-md bg-zinc-900 px-4 py-2.5 text-sm text-white shadow-lg">
+              <span>{plainDates(toast)}</span>
+              <button className="min-h-6 cursor-pointer font-medium underline" onClick={() => setToast(null)}>
+                Dismiss
+              </button>
+            </div>
+          )}
+        </div>
         {keptHere.length > 0 && (
           <div className="flex flex-wrap items-center gap-3 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
             <span>
@@ -732,7 +764,7 @@ export default function BuilderPage() {
                 <ul className="mt-1 space-y-0.5">
                   {overwrites.map((o) => (
                     <li key={o.shiftId}>
-                      {o.staffSee} <span aria-hidden>→</span> <strong>{o.willBe}</strong>
+                      {plainDates(o.staffSee)} <span aria-hidden>→</span> <strong>{plainDates(o.willBe)}</strong>
                     </li>
                   ))}
                 </ul>
@@ -814,7 +846,7 @@ export default function BuilderPage() {
               onHoverCell={(employeeId, date) => setHoverCell({ employeeId, date })}
               onDayClick={(d) => setDayDate(d)}
               onAddNote={async (date) => {
-                const note = prompt(`Note for ${date} (e.g. "Farmers market", "catering 40ppl"):`);
+                const note = prompt(`Note for ${fmtDate(date, { weekday: true })} (e.g. "Farmers market", "catering 40ppl"):`);
                 if (!note?.trim() || !bundle) return;
                 await api("/api/day-notes", {
                   method: "POST",
@@ -841,13 +873,34 @@ export default function BuilderPage() {
         )}
 
         {bundle && (
-          <p className="text-xs text-zinc-400">
-            Click a cell to add · drag chips to move · click a chip to edit · ⌘C/⌘V to copy a
-            selected shift into the hovered cell · click a day header for day view
+          <p className="text-xs text-zinc-500">
+            {dayDate
+              ? "Click an empty spot to add · drag a shift to move it, or its ends to change the hours · click a shift to edit"
+              : view === "roles"
+                ? "Click a name to edit the shift · drag a shift onto another to swap, or onto an empty slot to move it"
+                : "Click a cell to add · drag a shift to move it · click a shift to edit · ⌘C/⌘V copies the last shift you opened into the cell under the pointer · click a day for day view"}
           </p>
         )}
       </main>
 
+      {applying && (
+        <Dialog title={`Use "${applying.name}" for the week of ${fmtDate(weekStart, { year: true })}?`} onClose={() => setApplying(null)}>
+          <p className="text-sm text-zinc-600">
+            Adds the template&apos;s shifts to this week. Shifts that would double-book someone are skipped.
+          </p>
+          <div className="flex flex-wrap justify-end gap-2">
+            <button className="btn-secondary" onClick={() => setApplying(null)}>
+              Cancel
+            </button>
+            <button className="btn-secondary" onClick={() => void applyTemplate(applying, false)}>
+              As open shifts
+            </button>
+            <button className="btn-primary" onClick={() => void applyTemplate(applying, true)}>
+              With the same people
+            </button>
+          </div>
+        </Dialog>
+      )}
       {modal && bundle && (
         <ShiftModal state={modal} bundle={bundle} onClose={() => setModal(null)} onSaved={load} />
       )}

@@ -2,13 +2,15 @@
 
 import { useDraggable } from "@dnd-kit/core";
 import { fmtTime, localTime, type Job, type Shift } from "./types";
+import WarningMark from "../ui/WarningMark";
+import { plainDates } from "../ui/dates";
 import { STAFF_VIEW_LABEL, staffView, type StaffView } from "@/lib/staff-view";
 
 const LABEL_CLASS: Record<StaffView, string> = {
   shown: "",
   old_version: "bg-amber-200 text-amber-800",
   square_draft: "bg-sky-100 text-sky-800",
-  not_sent: "bg-zinc-200 text-zinc-600",
+  not_sent: "bg-zinc-200 text-zinc-700",
 };
 
 export default function ShiftChip({
@@ -42,7 +44,12 @@ export default function ShiftChip({
         e.stopPropagation();
         onClick();
       }}
-      title={shift.warnings.map((w) => w.message).join("\n") || undefined}
+      onKeyDown={(e) => {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        e.preventDefault();
+        onClick();
+      }}
+      title={shift.warnings.map((w) => plainDates(w.message)).join("\n") || undefined}
       style={{
         borderLeftColor: job?.color ?? "#6366f1",
         transform: transform ? `translate(${transform.x}px, ${transform.y}px)` : undefined,
@@ -58,13 +65,13 @@ export default function ShiftChip({
     >
       <div className="flex items-center gap-1 font-medium">
         {fmtTime(localTime(shift.startAt, tz))}–{fmtTime(localTime(shift.endAt, tz))}
-        {red && <span title="red warning">🔴</span>}
-        {warn && <span title="warning">⚠️</span>}
+        {red && <WarningMark severity="red" />}
+        {warn && <WarningMark severity="warn" />}
       </div>
-      <div className="flex items-center gap-1 text-[10px] text-zinc-500">
+      <div className="flex items-center gap-1 text-[11px] text-zinc-600">
         <span className="truncate">{job?.title ?? "?"}</span>
         {view === "shown" && (
-          <span className="ml-auto text-emerald-600" title="Published: staff see this shift as shown">
+          <span className="ml-auto text-emerald-700" title="Published: staff see this shift as shown">
             ✓
           </span>
         )}
@@ -75,7 +82,7 @@ export default function ShiftChip({
         )}
       </div>
       {label && view !== "not_sent" && (
-        <div className={`mt-0.5 rounded px-1 text-[10px] leading-tight ${LABEL_CLASS[view]}`} title={label.title}>
+        <div className={`mt-0.5 rounded px-1 text-[11px] leading-tight ${LABEL_CLASS[view]}`} title={label.title}>
           {label.word}
         </div>
       )}

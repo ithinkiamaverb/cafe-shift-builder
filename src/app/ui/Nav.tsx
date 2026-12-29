@@ -29,7 +29,7 @@ function ThemeSwitch() {
   }
   return (
     <button
-      className="text-sm text-zinc-500 hover:text-zinc-900 cursor-pointer"
+      className="min-h-6 text-sm text-zinc-500 hover:text-zinc-900 cursor-pointer"
       onClick={() => choose(NEXT[theme])}
       title="Theme: Auto follows your Mac's light/dark setting"
     >
@@ -52,15 +52,26 @@ const LINKS = [
 
 export default function Nav({ squareEnv }: { squareEnv?: string }) {
   const pathname = usePathname();
+  const current = LINKS.find((l) => pathname.startsWith(l.href))?.label;
+  useEffect(() => {
+    document.title = current ? `${current} · Shift Builder` : "Shift Builder";
+  }, [current]);
   return (
-    <nav className="sticky top-0 z-40 border-b border-zinc-200 bg-white">
-      <div className="mx-auto flex max-w-screen-2xl items-center gap-1 overflow-x-auto whitespace-nowrap px-4 py-2 [&>*]:shrink-0">
-        <span className="mr-4 hidden text-sm font-bold tracking-tight sm:inline">Shift Builder</span>
+    <nav aria-label="Main" className="sticky top-0 z-40 border-b border-zinc-200 bg-white">
+      <div className="mx-auto flex max-w-screen-2xl items-center gap-0.5 overflow-x-auto whitespace-nowrap px-4 py-2 [&>*]:shrink-0">
+        <a
+          href="#main"
+          className="sr-only rounded-md bg-white px-3 py-1.5 text-sm font-medium focus:not-sr-only"
+        >
+          Skip to content
+        </a>
+        <span className="mr-2 hidden xl:mr-4 text-sm font-bold tracking-tight sm:inline">Shift Builder</span>
         {LINKS.map((l) => (
           <Link
             key={l.href}
             href={l.href}
-            className={`rounded-md px-3 py-1.5 text-sm font-medium ${
+            aria-current={current === l.label ? "page" : undefined}
+            className={`rounded-md px-2.5 py-1.5 xl:px-3 text-sm font-medium ${
               pathname.startsWith(l.href)
                 ? "bg-zinc-900 text-white"
                 : "text-zinc-600 hover:bg-zinc-100"
@@ -84,7 +95,7 @@ export default function Nav({ squareEnv }: { squareEnv?: string }) {
             </span>
           )}
           <button
-            className="text-sm text-zinc-500 hover:text-zinc-900 cursor-pointer"
+            className="min-h-6 text-sm text-zinc-500 hover:text-zinc-900 cursor-pointer"
             onClick={async () => {
               await api("/api/auth/logout", { method: "POST" });
               window.location.href = "/login";

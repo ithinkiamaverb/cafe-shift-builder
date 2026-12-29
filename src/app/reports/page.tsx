@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Nav from "../ui/Nav";
 import { api } from "../ui/api";
+import { fmtDate } from "../ui/dates";
 
 interface DayRow {
   date: string;
@@ -79,16 +80,21 @@ export default function ReportsPage() {
     void load();
   }, [load]);
 
-  const fmt$ = (c: number) => `$${(c / 100).toFixed(0)}`;
+  const fmt$ = (c: number) => `$${Math.round(c / 100).toLocaleString("en-US")}`;
+  // Rounds before adding the sign, so a tiny difference reads "0.0h", not "-0.0h".
+  const signed = (h: number) => {
+    const r = Math.round(h * 10) / 10;
+    return `${r > 0 ? "+" : r < 0 ? "−" : ""}${Math.abs(r).toFixed(1)}h`;
+  };
   const fmtH = (h: number) => `${h.toFixed(1)}h`;
 
   return (
     <>
       <Nav squareEnv={squareEnv} />
-      <main className="mx-auto max-w-screen-xl space-y-4 p-4">
+      <main id="main" className="mx-auto max-w-screen-xl space-y-4 p-4">
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-xl font-bold">Scheduled vs Actual</h1>
-          <select className="input ml-4" value={locationId} onChange={(e) => setLocationId(e.target.value)}>
+          <select className="input ml-4" aria-label="Location" value={locationId} onChange={(e) => setLocationId(e.target.value)}>
             {locations.map((l) => (
               <option key={l.id} value={l.id}>
                 {l.name}
@@ -96,15 +102,15 @@ export default function ReportsPage() {
             ))}
           </select>
           <div className="flex items-center rounded-md border border-zinc-300 bg-white">
-            <button className="px-2 py-1.5 text-sm hover:bg-zinc-100 cursor-pointer" onClick={() => setWeekStart(addDays(weekStart, -7))}>
+            <button className="px-2 py-1.5 text-sm hover:bg-zinc-100 cursor-pointer" aria-label="Previous week" onClick={() => setWeekStart(addDays(weekStart, -7))}>
               ←
             </button>
-            <span className="border-x border-zinc-200 px-3 py-1.5 text-sm">Week of {weekStart}</span>
-            <button className="px-2 py-1.5 text-sm hover:bg-zinc-100 cursor-pointer" onClick={() => setWeekStart(addDays(weekStart, 7))}>
+            <span className="border-x border-zinc-200 px-3 py-1.5 text-sm">Week of {fmtDate(weekStart, { year: true })}</span>
+            <button className="px-2 py-1.5 text-sm hover:bg-zinc-100 cursor-pointer" aria-label="Next week" onClick={() => setWeekStart(addDays(weekStart, 7))}>
               →
             </button>
           </div>
-          {loading && <span className="text-sm text-zinc-400">loading…</span>}
+          {loading && <span className="text-sm text-zinc-500">loading…</span>}
         </div>
 
         {error && <div className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</div>}
@@ -112,14 +118,14 @@ export default function ReportsPage() {
         {report && (
           <>
             <div className="card overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="w-full text-sm tabular-nums">
                 <thead>
                   <tr className="border-b border-zinc-200 text-left text-xs text-zinc-500">
                     <th className="px-3 py-2">Day</th>
                     <th className="px-3 py-2 text-right">Scheduled</th>
                     <th className="px-3 py-2 text-right">Actual</th>
-                    <th className="px-3 py-2 text-right">Δ hours</th>
-                    <th className="px-3 py-2 text-right">Sched $</th>
+                    <th className="px-3 py-2 text-right">Difference</th>
+                    <th className="px-3 py-2 text-right">Scheduled $</th>
                     <th className="px-3 py-2 text-right">Actual $</th>
                     <th className="px-3 py-2 text-right">Sales</th>
                     <th className="px-3 py-2 text-right">Actual labor %</th>
@@ -131,16 +137,16 @@ export default function ReportsPage() {
                     return (
                       <tr key={d.date} className="border-b border-zinc-100">
                         <td className="px-3 py-2 font-medium">
-                          {DAY_LABELS[i]} <span className="text-zinc-400">{d.date.slice(5)}</span>
+                          {DAY_LABELS[i]} <span className="text-zinc-500">{fmtDate(d.date)}</span>
                         </td>
                         <td className="px-3 py-2 text-right">{fmtH(d.scheduledH)}</td>
                         <td className="px-3 py-2 text-right">{d.hasActuals ? fmtH(d.actualH) : "—"}</td>
                         <td
                           className={`px-3 py-2 text-right font-medium ${
-                            !d.hasActuals ? "text-zinc-300" : Math.abs(diff) < 0.5 ? "text-zinc-400" : diff > 0 ? "text-red-600" : "text-emerald-600"
+                            !d.hasActuals ? "text-zinc-500" : Math.abs(diff) < 0.5 ? "text-zinc-500" : diff > 0 ? "text-red-700" : "text-emerald-700"
                           }`}
                         >
-                          {d.hasActuals ? `${diff > 0 ? "+" : ""}${diff.toFixed(1)}h` : "—"}
+                          {d.hasActuals ? signed(diff) : "—"}
                         </td>
                         <td className="px-3 py-2 text-right">{fmt$(d.scheduledCents)}</td>
                         <td className="px-3 py-2 text-right">{d.hasActuals ? fmt$(d.actualCents) : "—"}</td>
@@ -156,7 +162,7 @@ export default function ReportsPage() {
                     <td className="px-3 py-2 text-right">
                       {(() => {
                         const diff = report.perDay.reduce((s, d) => s + d.actualH - d.scheduledH, 0);
-                        return `${diff > 0 ? "+" : ""}${diff.toFixed(1)}h`;
+                        return signed(diff);
                       })()}
                     </td>
                     <td className="px-3 py-2 text-right">{fmt$(report.perDay.reduce((s, d) => s + d.scheduledCents, 0))}</td>
@@ -177,13 +183,13 @@ export default function ReportsPage() {
             </div>
 
             <div className="card overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="w-full text-sm tabular-nums">
                 <thead>
                   <tr className="border-b border-zinc-200 text-left text-xs text-zinc-500">
-                    <th className="px-3 py-2">Employee (sorted by |variance|)</th>
+                    <th className="px-3 py-2">Employee (biggest difference first)</th>
                     <th className="px-3 py-2 text-right">Scheduled</th>
                     <th className="px-3 py-2 text-right">Actual</th>
-                    <th className="px-3 py-2 text-right">Δ hours</th>
+                    <th className="px-3 py-2 text-right">Difference</th>
                     <th className="px-3 py-2 text-right">Actual $</th>
                   </tr>
                 </thead>
@@ -195,18 +201,17 @@ export default function ReportsPage() {
                       <td className="px-3 py-2 text-right">{fmtH(e.actualH)}</td>
                       <td
                         className={`px-3 py-2 text-right font-medium ${
-                          Math.abs(e.varianceH) < 0.5 ? "text-zinc-400" : e.varianceH > 0 ? "text-red-600" : "text-emerald-600"
+                          Math.abs(e.varianceH) < 0.5 ? "text-zinc-500" : e.varianceH > 0 ? "text-red-700" : "text-emerald-700"
                         }`}
                       >
-                        {e.varianceH > 0 ? "+" : ""}
-                        {e.varianceH.toFixed(1)}h
+                        {signed(e.varianceH)}
                       </td>
                       <td className="px-3 py-2 text-right">{fmt$(e.actualCents)}</td>
                     </tr>
                   ))}
                   {report.employees.length === 0 && (
                     <tr>
-                      <td colSpan={5} className="px-3 py-6 text-center text-zinc-400">
+                      <td colSpan={5} className="px-3 py-6 text-center text-zinc-500">
                         No scheduled or actual hours for this week.
                       </td>
                     </tr>
@@ -214,9 +219,9 @@ export default function ReportsPage() {
                 </tbody>
               </table>
             </div>
-            <p className="text-xs text-zinc-400">
+            <p className="text-xs text-zinc-500">
               Scheduled = shifts in this app (all areas at the location). Actual = closed Square
-              timecards. Red Δ = worked more than scheduled; green = less. Days showing — have no
+              timecards. Red = worked more than scheduled; green = less. Days showing — have no
               timecard data.
             </p>
           </>

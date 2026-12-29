@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { api } from "../ui/api";
 import { fmtTime, localTime, type Bundle, type ExternalShift, type Shift } from "./types";
+import WarningMark from "../ui/WarningMark";
+import { plainDates } from "../ui/dates";
 import { STAFF_VIEW_LABEL, staffView } from "@/lib/staff-view";
 import {
   dayRows,
@@ -59,7 +61,7 @@ export default function DayView({
             {hourTicks(win).map((m) => (
               <span
                 key={m}
-                className="absolute top-2 -translate-x-1/2 text-[10px] text-zinc-400"
+                className="absolute top-2 -translate-x-1/2 text-[11px] text-zinc-500"
                 style={{ left: `${pct(m, win)}%` }}
               >
                 {m < win.endMin && fmtTime(fromMin(m))}
@@ -97,7 +99,7 @@ export default function DayView({
           <div className="relative flex h-9 flex-1 items-end">
             {counts.map((c) => (
               <div key={c.min} className="flex h-full flex-1 flex-col items-center justify-end" title={`${fmtTime(fromMin(c.min))}: ${c.count}`}>
-                <span className="text-[9px] text-zinc-500">{c.count || ""}</span>
+                <span className="text-[11px] text-zinc-500">{c.count || ""}</span>
                 <div className="w-3/4 rounded-t bg-zinc-300" style={{ height: `${(c.count / peak) * 18}px` }} />
               </div>
             ))}
@@ -106,7 +108,7 @@ export default function DayView({
 
         {idle.length > 0 && (
           <>
-            <div className="border-b border-zinc-100 px-3 pb-1 pt-3 text-[11px] font-medium uppercase tracking-wide text-zinc-400">
+            <div className="border-b border-zinc-100 px-3 pb-1 pt-3 text-[11px] font-medium uppercase tracking-wide text-zinc-500">
               Not scheduled — click a lane to add a shift
             </div>
             {idle.map((e) => (
@@ -161,7 +163,7 @@ function Lane({
   const minPerPx = () => (win.endMin - win.startMin) / (laneRef.current?.getBoundingClientRect().width || 1);
 
   return (
-    <div className={`flex border-b border-zinc-100 ${muted ? "opacity-70" : ""}`}>
+    <div className={`flex border-b border-zinc-100 ${muted ? "text-zinc-500" : ""}`}>
       <div className={`${NAME_W} shrink-0 truncate px-3 py-2 text-sm ${employeeId ? "font-medium" : "italic text-zinc-500"}`}>
         {employeeId ? (
           <Link href={`/roster?employee=${employeeId}`} className="hover:underline" title="View employee info">
@@ -187,12 +189,12 @@ function Lane({
         {externals.map((x, i) => (
           <div
             key={`ext-${i}`}
-            className="pointer-events-none absolute bottom-1 top-1 overflow-hidden rounded border border-zinc-300 bg-zinc-100 px-1.5 text-[10px] leading-8 text-zinc-500"
+            className="pointer-events-none absolute bottom-1 top-1 overflow-hidden rounded border border-zinc-300 bg-zinc-100 px-1.5 text-[11px] leading-8 text-zinc-600"
             style={{
               left: `${pct(toMin(x.startTime), win)}%`,
               width: `${pct(toMin(x.endTime, true), win) - pct(toMin(x.startTime), win)}%`,
               backgroundImage:
-                "repeating-linear-gradient(45deg, transparent, transparent 4px, rgba(0,0,0,0.05) 4px, rgba(0,0,0,0.05) 8px)",
+                "repeating-linear-gradient(45deg, transparent, transparent 4px, rgba(128,128,128,0.12) 4px, rgba(128,128,128,0.12) 8px)",
             }}
           >
             @ {x.label} {fmtTime(x.startTime)}–{fmtTime(x.endTime)}
@@ -309,7 +311,14 @@ function Bar({
         width: `${pct(end, win) - pct(start, win)}%`,
         borderLeftColor: job?.color ?? "#6366f1",
       }}
-      title={shift.warnings.map((w) => w.message).join("\n") || undefined}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        e.preventDefault();
+        onEdit();
+      }}
+      title={shift.warnings.map((w) => plainDates(w.message)).join("\n") || undefined}
       onMouseDown={(e) => begin("move", e)}
       onClick={(e) => e.stopPropagation()}
     >
@@ -318,11 +327,11 @@ function Bar({
         <span className="font-medium">
           {fmtTime(fromMin(start))}–{fmtTime(fromMin(end % (24 * 60)))}
         </span>
-        {label && <span className="ml-1.5 text-zinc-500">{label}</span>}
-        {shift.breakMin > 0 && <span className="ml-1.5 text-zinc-400">({shift.breakMin}m break)</span>}
-        {shift.warnings.length > 0 && (red ? " 🔴" : " ⚠️")}
+        {label && <span className="ml-1.5 text-zinc-600">{label}</span>}
+        {shift.breakMin > 0 && <span className="ml-1.5 text-zinc-600">({shift.breakMin}m break)</span>}
+        {shift.warnings.length > 0 && <WarningMark severity={red ? "red" : "warn"} className="ml-1.5" />}
         {STAFF_VIEW_LABEL[staffView(shift)] && (
-          <span className="ml-1.5 rounded bg-zinc-100 px-1 text-[10px] text-zinc-600" title={STAFF_VIEW_LABEL[staffView(shift)]!.title}>
+          <span className="ml-1.5 rounded bg-zinc-100 px-1 text-[11px] text-zinc-700" title={STAFF_VIEW_LABEL[staffView(shift)]!.title}>
             {STAFF_VIEW_LABEL[staffView(shift)]!.word}
           </span>
         )}

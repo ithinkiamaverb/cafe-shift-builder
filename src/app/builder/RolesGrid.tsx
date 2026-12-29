@@ -3,6 +3,9 @@
 import type { PointerEvent as ReactPointerEvent, ReactNode } from "react";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { fmtTime, localDate, localTime, type Bundle, type Shift, type SlotInstance } from "./types";
+import WarningMark from "../ui/WarningMark";
+import { fmtDate, plainDates } from "../ui/dates";
+import { GRID_CARD, GRID_COLS, STICKY_HEAD, STICKY_NAME } from "./WeekGrid";
 import { STAFF_VIEW_LABEL, staffView } from "@/lib/staff-view";
 
 const DAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -78,18 +81,18 @@ export default function RolesGrid({
 
   let lastBand = "";
   return (
-    <div className="card overflow-x-auto">
-      <div className="grid min-w-[980px]" style={{ gridTemplateColumns: "11rem repeat(7, minmax(7.5rem, 1fr))" }}>
-        <div className="border-b border-zinc-200 px-3 py-2 text-xs font-semibold text-zinc-500">{bundle.area.name} · roles</div>
+    <div className={GRID_CARD}>
+      <div className={GRID_COLS}>
+        <div className={`${STICKY_HEAD} sticky left-0 z-10 rounded-tl-lg border-b border-zinc-200 px-3 py-2 text-xs font-semibold text-zinc-500`}>{bundle.area.name} · roles</div>
         {bundle.dates.map((d, i) => {
           const n = needed(d);
           const f = filled(d);
           return (
-            <div key={d} className="border-b border-l border-zinc-200 px-2 py-2">
+            <div key={d} className={`border-b border-l border-zinc-200 px-2 py-2 ${STICKY_HEAD}`}>
               <div className="text-xs font-semibold">
-                {DAY_LABELS[i]} <span className="text-zinc-400">{d.slice(5).replace("-", "/")}</span>
+                {DAY_LABELS[i]} <span className="font-normal text-zinc-500">{fmtDate(d)}</span>
               </div>
-              <div className={`text-[10px] ${n && f < n ? "text-amber-700" : "text-emerald-700"}`}>
+              <div className={`text-[11px] ${n && f < n ? "text-amber-700" : "text-emerald-700"}`}>
                 {n ? `${f} of ${n} filled` : "no slots"}
                 <span className="text-zinc-500"> · {dayHours(d).toFixed(1)}h</span>
               </div>
@@ -101,30 +104,30 @@ export default function RolesGrid({
           const b = band(row.startTime);
           const header =
             b !== lastBand ? (
-              <div key={`band-${b}`} className="col-span-8 border-b border-zinc-100 bg-zinc-50 px-3 py-1 text-[10px] font-semibold uppercase tracking-wide text-zinc-500">
+              <div key={`band-${b}`} className="col-span-8 border-b border-zinc-100 bg-zinc-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-zinc-500">
                 {b}
               </div>
             ) : null;
           lastBand = b;
           return [
             header,
-            <div key={`label-${row.label}`} className="flex items-center gap-2 border-b border-zinc-100 px-3 py-2">
+            <div key={`label-${row.label}`} className={`${STICKY_NAME} flex items-center gap-2 border-b border-zinc-100 bg-white px-3 py-2`}>
               <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: positionColor(row.positionId) }} />
               <span className="text-sm font-medium">{row.label}</span>
             </div>,
             ...bundle.dates.map((d) => {
               const i = inst.get(`${row.label}|${d}`);
               if (!i) {
-                return <div key={`${row.label}|${d}`} className="border-b border-l border-zinc-100 bg-zinc-50/60 p-1 text-center text-xs text-zinc-300">—</div>;
+                return <div key={`${row.label}|${d}`} className="border-b border-l border-zinc-100 bg-zinc-50/60 p-1 text-center text-xs text-zinc-500">—</div>;
               }
               const m = roles.matches[i.key];
               const shift = m ? shiftById.get(m.shiftId) : undefined;
               return (
                 <RoleCell key={i.key} dropId={rolesCellId(i.slotId, d, shift?.id ?? null)} droppable={!i.skipped}>
                   {i.skipped && !shift ? (
-                    <div className="flex items-center justify-between rounded px-2 py-1 text-xs text-zinc-400">
+                    <div className="flex items-center justify-between rounded px-2 py-1 text-xs text-zinc-500">
                       not needed
-                      <button className="text-[10px] underline cursor-pointer" onClick={() => onSkip(i, false)}>
+                      <button className="min-h-6 px-1 text-[11px] underline cursor-pointer" onClick={() => onSkip(i, false)}>
                         undo
                       </button>
                     </div>
@@ -144,14 +147,14 @@ export default function RolesGrid({
                   ) : (
                     <div className="flex items-center gap-1">
                       <button
-                        className="flex-1 rounded border border-dashed border-amber-300 bg-amber-50 px-2 py-1 text-left text-xs text-amber-800 hover:bg-amber-100 cursor-pointer"
+                        className="flex-1 rounded border border-dashed border-amber-300 bg-amber-50 px-2 py-1.5 text-left text-xs text-amber-900 hover:bg-amber-100 cursor-pointer"
                         onClick={() => onFill(i, null)}
                         title={`${fmtTime(i.startTime)}–${fmtTime(i.endTime)}`}
                       >
                         + Fill
                       </button>
                       <button
-                        className="hidden text-[10px] text-zinc-400 hover:text-zinc-700 group-hover:inline cursor-pointer"
+                        className="reveal min-h-6 px-1 text-[11px] text-zinc-500 hover:text-zinc-900 group-hover:opacity-100 cursor-pointer"
                         onClick={() => onSkip(i, true)}
                         title="Not needed this day"
                       >
@@ -165,9 +168,9 @@ export default function RolesGrid({
           ];
         })}
 
-        <div className="border-b border-zinc-100 px-3 py-2 text-sm font-medium text-zinc-500">
+        <div className={`${STICKY_NAME} border-b border-zinc-100 bg-white px-3 py-2 text-sm font-medium text-zinc-500`}>
           Other shifts
-          <div className="text-[10px] font-normal">no matching slot</div>
+          <div className="text-[11px] font-normal">no matching slot</div>
         </div>
         {bundle.dates.map((d) => {
           const others = roles.otherShiftIds
@@ -243,43 +246,48 @@ function SlotChip({
       ref={setNodeRef}
       {...listeners}
       {...attributes}
+      role="group"
+      tabIndex={undefined}
       style={{ transform: transform ? `translate(${transform.x}px, ${transform.y}px)` : undefined }}
-      className={`cursor-grab rounded px-2 py-1 text-xs ${isDragging ? "z-50 opacity-70 shadow" : ""} ${
+      className={`cursor-grab rounded px-2 text-xs ${isDragging ? "z-50 opacity-70 shadow" : ""} ${
         open
           ? "border border-dashed border-amber-300 bg-amber-50 text-amber-800"
           : `border ${inferred ? "border-dashed border-sky-300" : "border-zinc-200"} bg-white`
       }`}
-      title={[...shift.warnings.map((w) => w.message), inferred ? "Matched by time — confirm to link it to this slot" : "Drag onto another person to swap, or onto an empty slot to move"].filter(Boolean).join("\n")}
+      title={[...shift.warnings.map((w) => plainDates(w.message)), inferred ? "Matched by time — confirm to link it to this slot" : "Drag onto another person to swap, or onto an empty slot to move"].filter(Boolean).join("\n")}
     >
-      <div className="flex items-center gap-1">
-        <button className="truncate text-left font-medium hover:underline cursor-pointer" {...noDrag} onClick={onEdit}>
-          {open ? "Open — unassigned" : name}
+      {/* on narrow screens the sent status drops to its own line, so names stay whole */}
+      <div className="flex flex-wrap items-center gap-x-1 xl:flex-nowrap">
+        <button className={`min-h-6 min-w-0 truncate text-left font-medium hover:underline cursor-pointer ${
+            red || warn ? "max-w-[calc(100%-1.125rem)]" : "max-w-full"
+          }`} {...noDrag} onClick={onEdit}>
+          {open ? "Open shift" : name}
         </button>
-        {red && <span className="h-2 w-2 shrink-0 rounded-full bg-red-500" />}
-        {warn && <span className="h-2 w-2 shrink-0 rounded-full bg-amber-400" />}
+        {red && <WarningMark severity="red" />}
+        {warn && <WarningMark severity="warn" />}
         {STAFF_VIEW_LABEL[staffView(shift)] && (
-          <span className="ml-auto shrink-0 text-[9px] text-zinc-500" title={STAFF_VIEW_LABEL[staffView(shift)]!.title}>
+          <span className="shrink-0 basis-full text-[11px] leading-3 text-zinc-600 xl:ml-auto xl:basis-auto" title={STAFF_VIEW_LABEL[staffView(shift)]!.title}>
             {STAFF_VIEW_LABEL[staffView(shift)]!.word}
           </span>
         )}
       </div>
-      <div className="flex items-center gap-1 text-[10px] text-zinc-500">
+      <div className="flex items-center gap-1 text-[11px] text-zinc-600">
         <span className="truncate">
           {adjusted ? `${fmtTime(start)}–${fmtTime(end)} · ` : ""}
           {job}
         </span>
-        <span className="ml-auto flex gap-1.5" {...noDrag}>
+        <span className="-mr-1 ml-auto flex" {...noDrag}>
           {inferred && !open && (
-            <button className="text-sky-700 hover:underline cursor-pointer" onClick={onConfirm} title="Link this shift to the slot">
+            <button className="min-h-6 px-1 text-sky-700 hover:underline cursor-pointer" onClick={onConfirm} title="Link this shift to the slot">
               ✓ confirm
             </button>
           )}
-          <button className="text-zinc-500 hover:underline cursor-pointer" onClick={onChange}>
+          <button className="min-h-6 px-1 text-zinc-600 hover:underline cursor-pointer" onClick={onChange}>
             {open ? "fill" : "change"}
           </button>
           {!inferred && (
             <button
-              className="text-zinc-400 hover:text-zinc-700 hover:underline cursor-pointer"
+              className="min-h-6 whitespace-nowrap px-1 text-zinc-600 hover:underline cursor-pointer"
               onClick={onTakeOut}
               title="Take this shift out of the slot. Nothing changes in Square; the shift keeps its times."
             >

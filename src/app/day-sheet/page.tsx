@@ -153,7 +153,7 @@ export default function DaySheetEditPage() {
           {!saved && sheet && (
             <p className="text-amber-800">
               {sheet.source
-                ? "This is the checklist checklist this café starts with. Save an edit and your version prints from then on."
+                ? "This is the checklist this café starts with. Save an edit and your version prints from then on."
                 : "No checklist for this café yet — add stations and tasks below."}
             </p>
           )}

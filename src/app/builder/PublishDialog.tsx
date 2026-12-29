@@ -2,7 +2,10 @@
 
 import { useState } from "react";
 import { api } from "../ui/api";
-import type { Bundle, Overwrite } from "./types";
+import Dialog from "../ui/Dialog";
+import WarningMark from "../ui/WarningMark";
+import { fmtDate, plainDates } from "../ui/dates";
+import { fmtTime, localDate, localTime, type Bundle, type Overwrite } from "./types";
 import { groupWarnings } from "@/lib/guardrails/engine";
 import { isBeingSent } from "@/lib/publish-scope";
 
@@ -42,17 +45,25 @@ export default function PublishDialog({
   const [error, setError] = useState<string | null>(null);
 
   const sending = bundle.shifts.filter((s) => isBeingSent(s, rangeStart, rangeEnd));
+  // The send range is cut on UTC days, so an evening shift on the last day can fall outside it.
+  // Say so here instead of leaving it unsent without a word.
+  const tz = bundle.location.timezone;
+  const leftOut = bundle.shifts.filter((s) => {
+    const day = localDate(s.startAt, tz);
+    return isBeingSent(s) && day >= rangeStart && day <= rangeEnd && !sending.includes(s);
+  });
   const facts = groupWarnings(sending);
   const redFacts = facts.filter((f) => f.severity === "red");
   const [ticked, setTicked] = useState<Set<string>>(new Set());
   const unticked = redFacts.filter((f) => !ticked.has(f.key)).length;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4" onClick={onClose}>
-      <div className="card w-full max-w-lg space-y-4 p-5" onClick={(e) => e.stopPropagation()}>
-        <h2 className="font-semibold">
-          Publish {bundle.area.name} — week of {bundle.weekStart}
-        </h2>
+    <Dialog
+      title={`Publish ${bundle.area.name}, week of ${fmtDate(bundle.weekStart, { year: true })}`}
+      onClose={onClose}
+      busy={busy}
+      className="max-w-lg"
+    >
 
         {result ? (
           <>
@@ -66,7 +77,7 @@ export default function PublishDialog({
                     ? "border-red-200 bg-red-50 text-red-900"
                     : "border-amber-200 bg-amber-50 text-amber-900";
               return (
-                <div className={`rounded-md border p-3 text-sm ${box}`}>
+                <div role="status" className={`rounded-md border p-3 text-sm ${box}`}>
                   <div>
                     {failed === 0
                       ? `✓ ${result.shiftCount} shift${result.shiftCount === 1 ? "" : "s"} published to Square and checked there`
@@ -91,7 +102,7 @@ export default function PublishDialog({
                   {result.errors.length} shift{result.errors.length === 1 ? "" : "s"} not published — fix {result.errors.length === 1 ? "it" : "them"} and press Publish again:
                 </strong>
                 {result.errors.map((e, i) => (
-                  <div key={i} className="mt-1">{e}</div>
+                  <div key={i} className="mt-1">{plainDates(e)}</div>
                 ))}
                 <div className="mt-2 text-red-700">These lines are kept in the Publish Log.</div>
               </div>
@@ -117,12 +128,28 @@ export default function PublishDialog({
                     <strong>You will replace what staff see:</strong>
                     {overwrites.map((o) => (
                       <div key={o.shiftId}>
-                        {o.staffSee} → <strong>{o.willBe}</strong>
+                        {plainDates(o.staffSee)} → <strong>{plainDates(o.willBe)}</strong>
                       </div>
                     ))}
                   </>
                 )}
                 {overwritesNote && <div>{overwritesNote}</div>}
+              </div>
+            )}
+
+            {leftOut.length > 0 && (
+              <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+                <strong>
+                  {leftOut.length === 1 ? "1 evening shift" : `${leftOut.length} evening shifts`} will not be sent:
+                </strong>
+                {leftOut.map((s) => (
+                  <div key={s.id}>
+                    {bundle.locationEmployees.find((e) => e.id === s.employeeId)?.displayName ?? "Open shift"},{" "}
+                    {fmtDate(localDate(s.startAt, tz), { weekday: true })}, {fmtTime(localTime(s.startAt, tz))}–
+                    {fmtTime(localTime(s.endAt, tz))}
+                  </div>
+                ))}
+                <div className="mt-1">To include {leftOut.length === 1 ? "it" : "them"}, set &quot;To&quot; one day later.</div>
               </div>
             )}
 
@@ -140,7 +167,7 @@ export default function PublishDialog({
                 {facts.map((f) => {
                   const times = f.shiftIds.length > 1 ? ` · ${f.shiftIds.length} shifts` : "";
                   return f.severity === "red" ? (
-                    <label key={f.key} className="flex cursor-pointer items-start gap-2">
+                    <label key={f.key} className="flex min-h-6 cursor-pointer items-start gap-2">
                       <input
                         type="checkbox"
                         className="mt-0.5"
@@ -155,14 +182,16 @@ export default function PublishDialog({
                         }
                       />
                       <span>
-                        🔴 {f.message}
-                        <span className="text-zinc-500">{times}</span>
+                        <WarningMark severity="red" className="mr-1" />
+                        {plainDates(f.message)}
+                        <span className="text-zinc-600">{times}</span>
                       </span>
                     </label>
                   ) : (
                     <div key={f.key} className="pl-5">
-                      ⚠️ {f.message}
-                      <span className="text-zinc-500">{times}</span>
+                      <WarningMark severity="warn" className="mr-1" />
+                      {plainDates(f.message)}
+                      <span className="text-zinc-600">{times}</span>
                     </div>
                   );
                 })}
@@ -175,34 +204,43 @@ export default function PublishDialog({
             )}
 
             <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="label">From</label>
+              <label className="block">
+                <span className="label">From</span>
                 <input type="date" className="input w-full" value={rangeStart} onChange={(e) => setRangeStart(e.target.value)} />
-              </div>
-              <div>
-                <label className="label">To</label>
+              </label>
+              <label className="block">
+                <span className="label">To</span>
                 <input type="date" className="input w-full" value={rangeEnd} onChange={(e) => setRangeEnd(e.target.value)} />
-              </div>
+              </label>
             </div>
-            <div>
-              <label className="label">Notify</label>
+            <label className="block">
+              <span className="label">Notify</span>
               <select className="input w-full" value={audience} onChange={(e) => setAudience(e.target.value as typeof audience)}>
                 <option value="AFFECTED">Affected employees (default)</option>
                 <option value="ALL">All employees at the location</option>
                 <option value="NONE">No notifications</option>
               </select>
-            </div>
+            </label>
 
-            {error && <p className="text-sm text-red-600">{error}</p>}
+            {error && (
+              <p className="text-sm text-red-700" role="alert">
+                {plainDates(error)}
+              </p>
+            )}
 
-            <div className="flex justify-end gap-2">
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              {unticked > 0 && (
+                <span id="publish-blocked" className="mr-auto text-sm text-red-700">
+                  Tick {unticked} red warning{unticked === 1 ? "" : "s"} first
+                </span>
+              )}
               <button className="btn-secondary" onClick={onClose} disabled={busy}>
                 Cancel
               </button>
               <button
                 className="btn-primary"
                 disabled={busy || (sending.length === 0 && bundle.pendingDeletes === 0) || unticked > 0}
-                title={unticked > 0 ? `Tick the ${unticked} red warning${unticked === 1 ? "" : "s"} first` : undefined}
+                aria-describedby={unticked > 0 ? "publish-blocked" : undefined}
                 onClick={async () => {
                   setBusy(true);
                   setError(null);
@@ -225,7 +263,6 @@ export default function PublishDialog({
             </div>
           </>
         )}
-      </div>
-    </div>
+    </Dialog>
   );
 }

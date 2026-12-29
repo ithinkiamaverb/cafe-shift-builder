@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import Nav from "../ui/Nav";
 import { api } from "../ui/api";
+import { fmtDate } from "../ui/dates";
+import WarningMark from "../ui/WarningMark";
 import { describeDay, type AreaCoverage, type CellState, type CoverageCell, type CoverageLevel } from "@/lib/coverage";
 
 interface Meta {
@@ -34,7 +36,7 @@ const CELL_STYLE: Record<CellState, { cls: string; label: string }> = {
   not_set: { cls: "border border-dashed border-zinc-300 bg-white text-zinc-500", label: "Not set" },
   requested: { cls: "bg-amber-100 text-amber-800 ring-1 ring-inset ring-amber-300", label: "Requested off" },
   timeoff: { cls: "bg-red-100 text-red-700", label: "Time off" },
-  unavailable: { cls: "bg-zinc-100 text-zinc-500", label: "Unavailable" },
+  unavailable: { cls: "bg-zinc-100 text-zinc-600", label: "Unavailable" },
 };
 
 function mondayOf(d: Date): string {
@@ -94,10 +96,10 @@ export default function AvailabilityPage() {
   return (
     <>
       <Nav squareEnv={meta?.squareEnv} />
-      <main className="mx-auto max-w-screen-2xl space-y-4 p-4">
+      <main id="main" className="mx-auto max-w-screen-2xl space-y-4 p-4">
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-xl font-bold">Availability</h1>
-          <select className="input" value={locationId} onChange={(e) => setLocationId(e.target.value)}>
+          <select className="input" aria-label="Location" value={locationId} onChange={(e) => setLocationId(e.target.value)}>
             {meta?.locations.map((l) => (
               <option key={l.id} value={l.id}>
                 {l.name}
@@ -105,20 +107,20 @@ export default function AvailabilityPage() {
             ))}
           </select>
           <div className="flex items-center gap-1">
-            <button className="btn-secondary" onClick={() => setWeekStart(addDays(weekStart, -7))}>
+            <button className="btn-secondary" aria-label="Previous week" onClick={() => setWeekStart(addDays(weekStart, -7))}>
               ‹
             </button>
             <button className="btn-secondary" onClick={() => setWeekStart(mondayOf(new Date()))}>
               This week
             </button>
-            <button className="btn-secondary" onClick={() => setWeekStart(addDays(weekStart, 7))}>
+            <button className="btn-secondary" aria-label="Next week" onClick={() => setWeekStart(addDays(weekStart, 7))}>
               ›
             </button>
             <span className="ml-2 text-sm text-zinc-500">
               Week of {new Date(`${weekStart}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
             </span>
           </div>
-          {loading && <span className="text-xs text-zinc-400">loading…</span>}
+          {loading && <span className="text-xs text-zinc-500">loading…</span>}
           <Link href="/requests" className="ml-auto text-sm text-zinc-500 hover:underline">
             Time-off requests →
           </Link>
@@ -141,7 +143,7 @@ export default function AvailabilityPage() {
               <div className="card space-y-1 p-3 text-sm">
                 {warnings.map((w) => (
                   <div key={w.msg} className={LEVEL_STYLE[w.level].text}>
-                    {w.level === "short" ? "🔴" : "🟠"} {w.msg}
+                    <WarningMark severity={w.level === "short" ? "red" : "warn"} /> {w.msg}
                   </div>
                 ))}
               </div>
@@ -178,7 +180,7 @@ function Summary({ cov }: { cov: Coverage }) {
         <div className="border-b border-zinc-200 px-3 py-2 text-xs font-semibold text-zinc-500">Coverage</div>
         {cov.dates.map((d, i) => (
           <div key={d} className="border-b border-l border-zinc-200 px-2 py-2 text-xs font-semibold">
-            {DAY_LABELS[i]} <span className="text-zinc-400">{d.slice(5).replace("-", "/")}</span>
+            {DAY_LABELS[i]} <span className="font-normal text-zinc-500">{fmtDate(d)}</span>
           </div>
         ))}
         {cov.areas.map((area) => (
@@ -202,7 +204,7 @@ function SummaryRow({ area }: { area: AreaCoverage }) {
         }
       >
         {area.name}
-        <span className="ml-1 text-xs font-normal text-zinc-400">{area.fromSlots ? "needs = slots" : `min ${area.min}`}</span>
+        <span className="ml-1 text-xs font-normal text-zinc-500">{area.fromSlots ? "needs = slots" : `min ${area.min}`}</span>
       </a>
       {area.days.map((d) => (
         <div key={d.date} className="border-b border-l border-zinc-100 p-1">
@@ -227,9 +229,9 @@ function DayBadge({ day }: { day: AreaCoverage["days"][number] }) {
   return (
     <div className={`rounded border px-2 py-1 text-center ${s.box}`} title={tip}>
       <span className={`text-sm font-semibold ${s.text}`}>{day.available}</span>
-      <span className="text-[10px] text-zinc-500"> / {day.min}</span>
-      {day.pendingOut > 0 && <span className="ml-1 text-[10px] text-amber-700">−{day.pendingOut}?</span>}
-      {day.unknown > 0 && <span className="ml-1 text-[10px] text-zinc-500" title="no availability set in Square">{day.unknown} unset</span>}
+      <span className="text-[11px] text-zinc-600"> / {day.min}</span>
+      {day.pendingOut > 0 && <span className="ml-1 text-[11px] text-amber-700">−{day.pendingOut}?</span>}
+      {day.unknown > 0 && <span className="ml-1 text-[11px] text-zinc-600" title="no availability set in Square">{day.unknown} unset</span>}
     </div>
   );
 }
@@ -246,7 +248,7 @@ function AreaGrid({ area, cov }: { area: AreaCoverage; cov: Coverage }) {
         {area.days.map((d, i) => (
           <div key={d.date} className="border-b border-l border-zinc-200 px-2 py-2">
             <div className="mb-1 text-xs font-semibold">
-              {DAY_LABELS[i]} <span className="text-zinc-400">{d.date.slice(5).replace("-", "/")}</span>
+              {DAY_LABELS[i]} <span className="font-normal text-zinc-500">{fmtDate(d.date)}</span>
             </div>
             <DayBadge day={d} />
           </div>
@@ -255,7 +257,7 @@ function AreaGrid({ area, cov }: { area: AreaCoverage; cov: Coverage }) {
           <PersonRow key={p.id} name={p.name} dates={cov.dates} cells={cov.cells[p.id]} />
         ))}
         {people.length === 0 && (
-          <div className="col-span-8 px-3 py-4 text-center text-sm text-zinc-400">
+          <div className="col-span-8 px-3 py-4 text-center text-sm text-zinc-500">
             Nobody is tagged to this area yet.
           </div>
         )}
@@ -277,7 +279,7 @@ function PersonRow({ name, dates, cells }: { name: string; dates: string[]; cell
               <div className="font-medium">{s.label}</div>
               {c.state !== "available" &&
                 c.notes.map((n) => (
-                  <div key={n} className="truncate text-[10px] opacity-80">
+                  <div key={n} className="truncate text-[11px]">
                     {n}
                   </div>
                 ))}

@@ -46,8 +46,8 @@ export default function LoginPage() {
           <h1 className="text-lg font-bold">Shift Builder</h1>
           <p className="text-sm text-zinc-500">Manager sign in</p>
         </div>
-        <div>
-          <label className="label">Email</label>
+        <label className="block">
+          <span className="label">Email</span>
           <input
             className="input w-full"
             type="email"
@@ -56,9 +56,9 @@ export default function LoginPage() {
             autoFocus
             required
           />
-        </div>
-        <div>
-          <label className="label">Password</label>
+        </label>
+        <label className="block">
+          <span className="label">Password</span>
           <input
             className="input w-full"
             type="password"
@@ -66,12 +66,12 @@ export default function LoginPage() {
             onChange={(e) => setPassword(e.target.value)}
             required
           />
-        </div>
-        {error && <p className="text-sm text-red-600">{error}</p>}
+        </label>
+        {error && <p className="text-sm text-red-700">{error}</p>}
         <button className="btn-primary w-full justify-center" disabled={busy}>
           {busy ? "Signing in..." : "Sign in"}
         </button>
-        <div className="flex items-center gap-2 text-xs text-zinc-400">
+        <div className="flex items-center gap-2 text-xs text-zinc-500">
           <span className="h-px flex-1 bg-zinc-200" />
           or
           <span className="h-px flex-1 bg-zinc-200" />
@@ -85,7 +85,7 @@ export default function LoginPage() {
           </svg>
           Sign in with Google
         </a>
-        <p className="text-xs text-zinc-400">
+        <p className="text-xs text-zinc-500">
           Google sign-in works for managers already added in Settings. No account? Ask an admin, or
           run <code>npm run manager:create</code> on the server.
         </p>

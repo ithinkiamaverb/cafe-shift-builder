@@ -1,0 +1,22 @@
+/* Hand-written corrections to the generated dark-theme.css, loaded after it.
+   The generated scale gives zinc-100 and white the same value, so gridlines, "unavailable"
+   shading and button hovers vanished on a dark card, and gray text fell to 2.3–3.7:1.
+   Keep both blocks the same: the first follows the system, the second the top-bar switch. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --color-zinc-100: oklch(27% 0.006 286);
+    --color-zinc-200: oklch(33% 0.008 286);
+    --color-zinc-300: oklch(42% 0.012 286);
+    --color-zinc-400: oklch(56% 0.015 286);
+    --color-zinc-500: oklch(71% 0.014 286);
+    --color-zinc-600: oklch(78% 0.012 286);
+  }
+}
+:root[data-theme="dark"] {
+  --color-zinc-100: oklch(27% 0.006 286);
+  --color-zinc-200: oklch(33% 0.008 286);
+  --color-zinc-300: oklch(42% 0.012 286);
+  --color-zinc-400: oklch(56% 0.015 286);
+  --color-zinc-500: oklch(71% 0.014 286);
+  --color-zinc-600: oklch(78% 0.012 286);
+}

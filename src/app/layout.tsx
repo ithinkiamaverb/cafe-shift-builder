@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import "./dark-theme.css";
+import "./dark-fixes.css";
 
 // Apply the saved theme before first paint so dark mode never flashes white.
 const THEME_BOOT = `try{var t=localStorage.getItem("theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}`;
