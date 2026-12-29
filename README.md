@@ -23,8 +23,6 @@ Open http://localhost:3000 and sign in as `demo@example.com` with the password `
 
 ## What it adds to Square
 
-Square Shifts is good at the parts staff touch. This handles the decisions managers make before that.
-
 | The question | Square Shifts | Shift Builder |
 |---|---|---|
 | **Is every role covered?** | Shifts have a job title and time | Each area has a pattern (opening register, closing barista) and shows what's still empty |
@@ -40,7 +38,7 @@ Square Shifts is good at the parts staff touch. This handles the decisions manag
 | **Who changed this shift?** | Not in Square's guides | Who, when, and what it was before |
 | **What does today look like on paper?** | Prints the schedule | Prints the day: shifts, breaks, tasks, deep cleaning, cash and fridge checks |
 
-**What Square still does better, so I left it there:** clocking in, shift swaps, staff notifications, tips and payroll. Staff never open this app. They keep using the one they know.
+Square still handles everything employees touch, through the Square Team app: clocking in, notifications, availability and time-off requests.
 
 The Square column comes from its [features page](https://squareup.com/us/en/staff/shifts/features) and its guides to [schedules](https://squareup.com/help/us/en/article/7155-scheduling-with-team-management) and [requests](https://squareup.com/help/us/en/article/8388-manage-schedule-requests), read in December 2026. "Not in Square's guides" means I didn't find it there, not that it's impossible.
 
