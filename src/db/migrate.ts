@@ -3,6 +3,8 @@
  * Usage: npm run db:migrate
  */
 import "@/lib/env";
+import { mkdirSync } from "node:fs";
+import { dirname } from "node:path";
 import { usePglite } from "./client";
 
 async function main() {
@@ -12,6 +14,7 @@ async function main() {
     const { migrate } = await import("drizzle-orm/pglite/migrator");
     const dir =
       process.env.DATABASE_URL?.replace(/^pglite:/, "") || "./data/pglite";
+    mkdirSync(dirname(dir), { recursive: true }); // a fresh copy has no ./data yet
     const client = new PGlite(dir);
     const db = drizzle(client);
     await migrate(db, { migrationsFolder: "./drizzle" });
